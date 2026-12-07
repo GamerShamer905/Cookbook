@@ -347,3 +347,9 @@ body.cooking .step .num { font-size: 2.6rem; }
 /* ---------------------------------------------------------------- terms & credits */
 .terms section { margin: 2.2rem 0 0; }
 .terms section p { font-size: 1.08rem; line-height: 1.6; color: var(--ink-soft); }
+
+/* ---------------------------------------------------------------- admin: photo picker */
+.field input[type=file] { width: 100%; box-sizing: border-box; padding: 1.1rem; border: 1.5px dashed var(--rule); border-radius: 10px; background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--muted); font: 0.85rem var(--mono); cursor: pointer; transition: border-color 0.15s; }
+.field input[type=file]:hover, .field input[type=file]:focus-visible { border-color: var(--accent); outline: none; }
+.field input[type=file]::file-selector-button { margin-right: 1rem; padding: 0.6rem 1.2rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: 700 0.78rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background 0.15s; }
+.field input[type=file]:hover::file-selector-button { background: var(--accent); color: #fff; }
