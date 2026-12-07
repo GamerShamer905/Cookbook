@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_doodles.html" import doodle %}
+{% block title %}{{ code }} · {{ site_title }}{% endblock %}
+{% block main_class %}wrap narrow{% endblock %}
+{% block content %}
+<section class="door">
+  <div class="cover c-slate door-cover" aria-hidden="true">
+    <span class="cover-title">Oops.</span>
+    <span class="cover-issue mono">error {{ code }}</span>
+    {{ doodle('spoon') }}
+  </div>
+  <div class="door-form">
+    <h1 class="display">{{ code }}</h1>
+    <p class="lede">{{ message }}</p>
+    <p class="mono"><a href="{{ url_for('views.index') }}">← back to {{ site_title|lower }}</a></p>
+  </div>
+</section>
+{% endblock %}

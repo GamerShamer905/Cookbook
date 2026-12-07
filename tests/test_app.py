@@ -1,0 +1,246 @@
+import io
+import re
+
+import pytest
+from PIL import Image
+
+from app import create_app, text
+
+RECIPE_MD = """---
+title: Lemon Drizzle Cake
+course: baking
+serves: 8 slices
+prep: 15 min
+cook: 45 min
+---
+
+# Lemon Drizzle Cake
+
+![[lemon-drizzle-cake-1.jpg]]
+
+The best cake. Uses [[Lemon Curd]].
+
+## 🧂 Ingredients
+- [ ] 225g softened butter
+- [ ] 1 1/2 cups sugar
+### For the drizzle
+- [ ] ½ lemon, juiced
+- [ ] 2-3 tbsp icing sugar
+
+## 🔥 Method
+1. Heat the oven to 180°C.
+2. Beat the **butter** and sugar.
+
+## 💡 Tips
+Keeps for a week.
+
+## 🔗 Links
+Part of the [[Cookbook]]
+"""
+
+
+def jpeg(color=(200, 120, 40), size=(64, 48)):
+    buf = io.BytesIO()
+    Image.new("RGB", size, color).save(buf, "JPEG")
+    buf.seek(0)
+    return buf
+
+
+@pytest.fixture
+def app(tmp_path):
+    return create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "test", "ADMIN_PASSWORD": "pw",
+                       "API_TOKEN": "tok", "SITE_PASSWORD": ""})
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+def csrf(client, url):
+    html = client.get(url).get_data(as_text=True)
+    return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
+
+
+def api_post(client, md=RECIPE_MD, photos=(), token="tok"):
+    data = {"recipe": md, "photos": [(p, f"p{i}.jpg") for i, p in enumerate(photos)]}
+    return client.post("/api/recipes", data=data, content_type="multipart/form-data",
+                       headers={"Authorization": f"Bearer {token}"})
+
+
+# ---- text
+
+def test_parse_markdown_sections():
+    f = text.parse_markdown(RECIPE_MD)
+    assert f["title"] == "Lemon Drizzle Cake"
+    assert f["course"] == "baking"
+    assert f["intro"] == "The best cake. Uses [[Lemon Curd]]."
+    assert f["ingredients"].splitlines() == [
+        "225g softened butter", "1 1/2 cups sugar", "# For the drizzle",
+        "½ lemon, juiced", "2-3 tbsp icing sugar"]
+    assert f["method"].splitlines() == ["Heat the oven to 180°C.", "Beat the **butter** and sugar."]
+    assert "Keeps for a week." in f["tips"]
+
+
+def test_round_trip():
+    f = text.parse_markdown(RECIPE_MD)
+    again = text.parse_markdown(text.to_markdown(f))
+    for k in ("title", "ingredients", "method", "intro"):
+        assert again[k] == f[k]
+
+
+@pytest.mark.parametrize("line,lo,hi", [
+    ("225g butter", 225, None), ("1 1/2 cups sugar", 1.5, None), ("½ lemon", 0.5, None),
+    ("1½ tsp salt", 1.5, None), ("2-3 tbsp icing sugar", 2, 3), ("0.5 kg potatoes", 0.5, None),
+    ("3/4 cup milk", 0.75, None), ("2 to 3 eggs", 2, 3),
+])
+def test_quantities(line, lo, hi):
+    q = text.split_quantity(line)
+    assert q and q[0] == pytest.approx(lo) and (q[1] == pytest.approx(hi) if hi else q[1] is None)
+
+
+def test_no_quantity():
+    assert text.split_quantity("Salt, to taste") is None
+
+
+def test_inline_escapes_html():
+    out = str(text.inline('<script>alert(1)</script> **hi** [x](javascript:alert(1))'))
+    assert "<script>" not in out and "<strong>hi</strong>" in out and "javascript:" in out and "href" not in out
+
+
+def test_minutes():
+    assert text.minutes("1 hr 20 min") == 80
+    assert text.minutes("45 minutes") == 45
+    assert text.minutes("1.5 hours") == 90
+    assert text.fmt_minutes(80) == "1 hr 20 min"
+
+
+# ---- site
+
+def test_empty_front_page(client):
+    html = client.get("/").get_data(as_text=True)
+    assert "Coming Soon" in html and "0 recipes" in html
+
+
+def test_api_needs_token(client):
+    assert api_post(client, token="nope").status_code == 401
+    assert client.get("/api/recipes").status_code == 401
+
+
+def test_import_and_view(client):
+    r = api_post(client, photos=[jpeg(), jpeg((10, 200, 30))])
+    assert r.status_code == 201, r.get_json()
+    body = r.get_json()
+    assert body["slug"] == "lemon-drizzle-cake" and body["photos"] == 2
+
+    page = client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
+    assert "Lemon Drizzle Cake" in page
+    assert 'data-qty="1.5"' in page and 'data-qty-hi="3"' in page
+    assert "For the drizzle" in page
+    assert "<strong>butter</strong>" in page
+    assert 'class="xref-missing">Lemon Curd' in page
+    assert "Baking" in page  # course normalised
+    assert '"@type": "Recipe"' in page
+
+    home = client.get("/").get_data(as_text=True)
+    assert "/r/lemon-drizzle-cake" in home
+
+    cover = re.search(r'/media/([0-9a-f]{16}-sm\.jpg)', home).group(1)
+    img = client.get(f"/media/{cover}")
+    assert img.status_code == 200 and img.mimetype == "image/jpeg"
+
+
+def test_import_replaces_by_title(client):
+    api_post(client, photos=[jpeg()])
+    r = api_post(client, md=RECIPE_MD.replace("serves: 8 slices", "serves: 12"))
+    assert r.status_code == 200 and r.get_json()["created"] is False
+    page = client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
+    assert 'data-base="12"' in page
+    assert "/media/" in page  # photos kept when none were sent
+
+
+def test_bad_photo_refused(client):
+    r = api_post(client, photos=[io.BytesIO(b"not an image")])
+    assert r.status_code == 400
+    assert client.get("/r/lemon-drizzle-cake").status_code == 404
+
+
+def test_photos_lose_exif(client, app):
+    buf = io.BytesIO()
+    exif = Image.Exif()
+    exif[0x8825] = {2: (51.0, 30.0, 0.0)}  # GPS
+    Image.new("RGB", (40, 40)).save(buf, "JPEG", exif=exif)
+    buf.seek(0)
+    api_post(client, photos=[buf])
+    from pathlib import Path
+    for f in Path(app.config["MEDIA_DIR"]).glob("*.jpg"):
+        assert not Image.open(f).getexif()
+
+
+def test_media_name_checked(client):
+    assert client.get("/media/..%2Fcookbook.db").status_code == 404
+    assert client.get("/media/secret_key").status_code == 404
+
+
+def test_wikilinks_between_recipes(client):
+    api_post(client)
+    api_post(client, md="---\ntitle: Lemon Curd\ncourse: Sides\n---\n## Ingredients\n- 2 lemons\n## Method\n1. Stir.")
+    page = client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
+    assert '<a class="xref" href="/r/lemon-curd">Lemon Curd</a>' in page
+
+
+def test_random(client):
+    assert client.get("/random").status_code == 302
+
+
+# ---- admin
+
+def test_admin_login_and_edit(client):
+    assert client.get("/admin/").status_code == 302
+    token = csrf(client, "/admin/login")
+    assert client.post("/admin/login", data={"password": "bad", "csrf": token}).status_code == 401
+    r = client.post("/admin/login", data={"password": "pw", "csrf": token})
+    assert r.status_code == 302
+
+    token = csrf(client, "/admin/new")
+    r = client.post("/admin/new", data={
+        "csrf": token, "title": "Toast", "course": "Breakfast", "serves": "2",
+        "ingredients": "2 slices bread", "method": "Toast it.",
+        "photos": [(jpeg(), "t.jpg")]}, content_type="multipart/form-data")
+    assert r.status_code == 302
+    assert "Toast" in client.get("/").get_data(as_text=True)
+    assert client.get("/admin/export/toast.md").get_data(as_text=True).startswith("---")
+
+    token = csrf(client, "/admin/edit/toast")
+    client.post("/admin/delete/toast", data={"csrf": token})
+    assert client.get("/r/toast").status_code == 404
+
+
+def test_post_without_csrf_refused(client):
+    assert client.post("/admin/login", data={"password": "pw"}).status_code == 400
+
+
+def test_admin_off_without_password(tmp_path):
+    c = create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "x", "ADMIN_PASSWORD": ""}).test_client()
+    assert c.get("/admin/").status_code == 404
+    assert c.get("/admin/login").status_code == 404
+
+
+def test_open_redirect_blocked(client):
+    token = csrf(client, "/admin/login")
+    r = client.post("/admin/login", data={"password": "pw", "csrf": token, "next": "//evil.example"})
+    assert r.headers["Location"] in ("/", "http://localhost/")
+
+
+# ---- lock
+
+def test_site_lock(tmp_path):
+    app = create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "x", "SITE_PASSWORD": "open sesame"})
+    c = app.test_client()
+    r = c.get("/")
+    assert r.status_code == 302 and "/unlock" in r.headers["Location"]
+    assert c.get("/static/css/site.css").status_code == 200
+    token = csrf(c, "/unlock")
+    assert c.post("/unlock", data={"code": "wrong", "csrf": token}).status_code == 401
+    c.post("/unlock", data={"code": "open sesame", "csrf": token})
+    assert c.get("/").status_code == 200

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title or 'New recipe' }} · Kitchen{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<header class="masthead">
+  <h1 class="display">{{ r.title or 'New recipe' }}</h1>
+  <nav class="mono navline"><a href="{{ url_for('admin.home') }}">← the kitchen</a>
+    {% if r.slug %}<i>•</i><a href="{{ url_for('views.recipe', slug=r.slug) }}">view page</a>{% endif %}</nav>
+</header>
+
+<form method="post" enctype="multipart/form-data" class="editor">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+
+  {% if not r.slug %}
+  <details class="paste">
+    <summary class="mono">or paste a whole recipe as Markdown</summary>
+    <textarea name="markdown" rows="12" placeholder="---&#10;title: Lemon Drizzle&#10;course: Baking&#10;serves: 8&#10;---&#10;&#10;## Ingredients&#10;- 225g butter&#10;&#10;## Method&#10;1. Heat the oven…"></textarea>
+    <p class="hint">If this box has text, it's used instead of the fields below.</p>
+  </details>
+  {% endif %}
+
+  <div class="grid-2">
+    <label class="field mono wide"><span>title</span><input name="title" value="{{ r.title or '' }}"></label>
+    <label class="field mono"><span>course</span>
+      <select name="course">{% for c in courses %}<option{% if r.course == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <label class="field mono"><span>cuisine</span><input name="cuisine" value="{{ r.cuisine or '' }}" placeholder="Italian"></label>
+    <label class="field mono"><span>serves</span><input name="serves" value="{{ r.serves or '' }}" inputmode="numeric" placeholder="4"></label>
+    <label class="field mono"><span>difficulty</span><input name="difficulty" value="{{ r.difficulty or '' }}" placeholder="easy"></label>
+    <label class="field mono"><span>prep</span><input name="prep" value="{{ r.prep or '' }}" placeholder="15 min"></label>
+    <label class="field mono"><span>cook</span><input name="cook" value="{{ r.cook or '' }}" placeholder="1 hr 10 min"></label>
+    <label class="field mono wide"><span>source</span><input name="source" value="{{ r.source or '' }}" placeholder="Grandma, or a link"></label>
+  </div>
+
+  <label class="field mono"><span>intro</span>
+    <textarea name="intro" rows="4" placeholder="A line or two about it.">{{ r.intro or '' }}</textarea></label>
+  <div class="grid-2">
+    <label class="field mono"><span>ingredients</span>
+      <textarea name="ingredients" rows="14" placeholder="200g plain flour&#10;2 eggs&#10;# For the sauce&#10;1 tbsp butter">{{ r.ingredients or '' }}</textarea>
+      <small class="hint">One per line. Start a line with # for a subheading. Quantities at the start scale.</small></label>
+    <label class="field mono"><span>method</span>
+      <textarea name="method" rows="14" placeholder="Heat the oven to 180°C.&#10;Whisk the eggs.">{{ r.method or '' }}</textarea>
+      <small class="hint">One step per line. [[Other Recipe]] links to another recipe.</small></label>
+  </div>
+  <label class="field mono"><span>tips</span>
+    <textarea name="tips" rows="4">{{ r.tips or '' }}</textarea></label>
+
+  <fieldset class="photos">
+    <legend class="mono">photos</legend>
+    {% if images %}
+    <div class="photo-pick">
+      {% for img in images %}
+      <figure>
+        <img src="{{ url_for('views.photo', name=img.replace('.jpg', '-sm.jpg')) }}" alt="">
+        <label class="mono"><input type="radio" name="cover" value="{{ img }}"{% if loop.first %} checked{% endif %}> cover</label>
+        <label class="mono"><input type="checkbox" name="remove" value="{{ img }}"> remove</label>
+      </figure>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <label class="field mono"><span>add photos</span><input type="file" name="photos" accept="image/*" multiple></label>
+  </fieldset>
+
+  <div class="editor-actions">
+    <button class="btn mono" type="submit">save →</button>
+  </div>
+</form>
+
+{% if r.slug %}
+<form method="post" action="{{ url_for('admin.delete', slug=r.slug) }}" class="danger" data-confirm="Delete {{ r.title }} for good?">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <button class="btn btn-quiet mono" type="submit">delete this recipe</button>
+</form>
+{% endif %}
+{% endblock %}

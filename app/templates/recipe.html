@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_doodles.html" import doodle %}
+{% block title %}{{ r.title }} · {{ site_title }}{% endblock %}
+{% block description %}{{ (r.intro or (r.title ~ ', a ' ~ r.course|lower ~ ' recipe'))[:160] }}{% endblock %}
+{% block head %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block body_class %}page-recipe c-{{ r.colour }}{% endblock %}
+{% block top %}
+<div class="topbar wrap mono">
+  <a href="{{ url_for('views.index') }}">← {{ site_title }}</a>
+  <span class="crumbs muted">/ {{ r.course|lower }}</span>
+  {% if is_admin() %}<a class="edit-link" href="{{ url_for('admin.edit', slug=r.slug) }}">edit</a>{% endif %}
+  <button class="theme-toggle" type="button" aria-label="Switch light and dark">~</button>
+</div>
+{% endblock %}
+{% block main_class %}wrap recipe{% endblock %}
+{% block content %}
+<article data-slug="{{ r.slug }}">
+  <header class="recipe-head">
+    <p class="kicker mono"><span class="badge c-{{ r.colour }}">Recipe No. {{ r.number }}</span>
+      {{ r.course }}{% if r.cuisine %} · {{ r.cuisine }}{% endif %}{% if r.difficulty %} · {{ r.difficulty }}{% endif %}</p>
+    <h1 class="display">{{ r.title }}</h1>
+    <p class="hand added">added {{ r.added }}</p>
+    <nav class="actions mono" aria-label="Recipe tools">
+      <a href="#the-recipe">↓ jump to recipe</a>
+      <button type="button" data-action="cook" aria-pressed="false">◉ cook mode</button>
+      <button type="button" data-action="print">⎙ print</button>
+    </nav>
+  </header>
+
+  {% if intro %}<div class="intro">{% for p in intro %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+
+  {% if r.cover %}
+  <figure class="hero-photo">
+    <span class="tape tape-l"></span><span class="tape tape-r"></span>
+    <img src="{{ url_for('views.photo', name=r.cover) }}" alt="{{ r.title }}">
+  </figure>
+  {% else %}
+  <figure class="hero-cover cover c-{{ r.colour }}" aria-hidden="true">
+    <span class="cover-title">{{ r.title }}</span>
+    <span class="cover-issue mono">No. {{ r.number }}</span>
+    {{ doodle(r.doodle) }}
+  </figure>
+  {% endif %}
+
+  <dl class="stats mono">
+    {% if r.prep %}<div><dt>prep</dt><dd>{{ r.prep }}</dd></div>{% endif %}
+    {% if r.cook %}<div><dt>cook</dt><dd>{{ r.cook }}</dd></div>{% endif %}
+    {% if r.total and r.prep and r.cook %}<div><dt>total</dt><dd>{{ r.total }}</dd></div>{% endif %}
+    <div class="scaler" data-base="{{ r.serves or '' }}">
+      <dt>{{ 'serves' if r.serves else 'makes' }}</dt>
+      <dd><button type="button" data-step="-1" aria-label="Fewer">−</button><output aria-live="polite">{{ r.serves or '1×' }}</output><button type="button" data-step="1" aria-label="More">+</button></dd>
+    </div>
+  </dl>
+
+  <section class="recipe-card" id="the-recipe">
+    <div class="ingredients">
+      <div class="sect-head"><h2 class="mono"># ingredients</h2><button type="button" class="mono muted reset" data-action="reset">clear ticks</button></div>
+      {% if ingredients %}
+      <ul class="checklist">
+        {% for it in ingredients %}
+          {% if it.head %}<li class="sub mono">{{ it.head }}</li>
+          {% else %}<li><label><input type="checkbox"><span>{{ it.html }}</span></label></li>{% endif %}
+        {% endfor %}
+      </ul>
+      {% else %}<p class="muted">No ingredients written down yet.</p>{% endif %}
+    </div>
+    <div class="method">
+      <div class="sect-head"><h2 class="mono"># method</h2><span class="mono muted">tap a step when it's done</span></div>
+      {% if method %}
+      <ol class="steps">
+        {% set n = namespace(i=0) %}
+        {% for it in method %}
+          {% if it.head %}<li class="sub mono">{{ it.head }}</li>
+          {% else %}{% set n.i = n.i + 1 %}<li class="step" tabindex="0"><span class="num" aria-hidden="true">{{ n.i }}</span><p>{{ it.html }}</p></li>{% endif %}
+        {% endfor %}
+      </ol>
+      {% else %}<p class="muted">No method written down yet.</p>{% endif %}
+    </div>
+  </section>
+
+  {% if tips %}
+  <aside class="notes">
+    <div class="sticky-note">
+      <p class="hand note-title">notes to self</p>
+      {% for p in tips %}<p>{{ p }}</p>{% endfor %}
+    </div>
+  </aside>
+  {% endif %}
+
+  {% if r.images|length > 1 %}
+  <section class="gallery">
+    <div class="sect-head"><h2 class="mono"># photos</h2></div>
+    <div class="gallery-grid">
+      {% for img in r.images[1:] %}
+      <a href="{{ url_for('views.photo', name=img) }}"><img src="{{ url_for('views.photo', name=img.replace('.jpg', '-sm.jpg')) }}" alt="{{ r.title }}, photo {{ loop.index + 1 }}" loading="lazy"></a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if r.source %}
+  <p class="source mono muted">source → {% if r.source.startswith('http') %}<a href="{{ r.source }}" rel="noopener" target="_blank">{{ r.source.split('/')[2] }}</a>{% else %}{{ r.source }}{% endif %}</p>
+  {% endif %}
+
+  {% if more %}
+  <section class="more">
+    <div class="sect-head"><h2 class="mono"># more {{ r.course|lower }}</h2><a class="mono muted" href="{{ url_for('views.index') }}#recipes">~/all</a></div>
+    <div class="shelf shelf-small">
+      {% for m in more %}
+      <a class="cover c-{{ m.colour }}{{ ' has-photo' if m.cover }}" href="{{ url_for('views.recipe', slug=m.slug) }}">
+        <span class="cover-title">{{ m.title }}</span>
+        <span class="cover-issue mono">No. {{ m.number }}</span>
+        {% if m.cover %}<span class="polaroid"><img src="{{ url_for('views.photo', name=m.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy"></span>{% endif %}
+        {{ doodle(m.doodle) }}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

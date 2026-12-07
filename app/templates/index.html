@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_doodles.html" import doodle %}
+{% block body_class %}home{% endblock %}
+{% block content %}
+<header class="masthead">
+  <div class="masthead-row">
+    <h1 class="display">{{ site_title }}<span class="cursor" aria-hidden="true"></span></h1>
+    <button class="theme-toggle mono" type="button" aria-label="Switch light and dark">~</button>
+  </div>
+  <nav class="mono navline">
+    <span>{{ site_tagline }}</span><i>•</i>
+    <a href="#recipes">all recipes</a><i>•</i>
+    <a href="{{ url_for('views.surprise') }}">surprise me</a><i>•</i>
+    <span>{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span>
+  </nav>
+</header>
+
+<section class="welcome">
+  <p class="hand">Welcome!</p>
+  <p class="lede">Recipes from my kitchen, written down properly: the ones worth making twice.
+    Tick off ingredients as you go, scale a recipe up for a crowd, or switch on cook mode and the screen stays awake while your hands are covered in flour.</p>
+</section>
+
+{% if recipes %}
+<div class="toolbar" id="recipes">
+  <label class="search mono">
+    <span aria-hidden="true">/</span>
+    <input type="search" id="q" placeholder="search recipes, ingredients…" autocomplete="off" aria-label="Search recipes">
+  </label>
+  <div class="chips mono" role="group" aria-label="Filter by course">
+    <button type="button" class="chip on" data-course="">all</button>
+    {% for c in used %}
+      <button type="button" class="chip" data-course="{{ c }}"><b class="dot c-{{ course_style[c][0] }}"></b>{{ c|lower }}</button>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="shelf" id="shelf">
+  {% for r in recipes %}
+  <a class="cover c-{{ r.colour }}{{ ' has-photo' if r.cover }}" href="{{ url_for('views.recipe', slug=r.slug) }}"
+     data-course="{{ r.course }}" data-search="{{ (r.title ~ ' ' ~ r.course ~ ' ' ~ r.cuisine ~ ' ' ~ r.ingredients)|lower }}">
+    <span class="cover-title">{{ r.title }}</span>
+    <span class="cover-issue mono">No. {{ r.number }}{% if r.total %} · {{ r.total }}{% endif %}</span>
+    {% if r.cover %}
+      <span class="polaroid"><img src="{{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy"></span>
+    {% endif %}
+    {{ doodle(r.doodle) }}
+  </a>
+  {% endfor %}
+  {% for _ in range(placeholders) %}
+  <div class="cover c-soon" aria-hidden="true">
+    <span class="cover-title">Coming Soon</span>
+    <span class="cover-issue mono">No. XXX</span>
+  </div>
+  {% endfor %}
+</div>
+<p class="empty mono" id="none" hidden>nothing matches that. try another word?</p>
+
+{% if latest %}
+<section class="latest">
+  <div class="sect-head"><h2 class="mono"># fresh from the oven</h2><span class="mono muted">~/latest</span></div>
+  <ul class="ledger">
+    {% for r in latest %}
+    <li><a href="{{ url_for('views.recipe', slug=r.slug) }}">{{ r.title }}</a>
+      <span class="mono muted tag">[{{ r.course|lower }}]</span>
+      <span class="hand date">{{ r.added }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

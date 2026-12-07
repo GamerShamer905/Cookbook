@@ -1,0 +1,69 @@
+"""The Cookbook: a small Flask app for a home kitchen's recipes.
+
+Everything it keeps lives in one data folder (COOKBOOK_DATA, /data in Docker):
+cookbook.db (SQLite), images/ (resized photos) and secret_key.
+"""
+
+import os
+import secrets
+from pathlib import Path
+
+from flask import Flask
+
+
+def _secret_key(data_dir: Path) -> str:
+    """SECRET_KEY from the environment, else one made once and kept in the data folder."""
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
+    path = data_dir / "secret_key"
+    if not path.exists():
+        tmp = data_dir / f".secret_key.{os.getpid()}"
+        tmp.write_text(secrets.token_hex(32))
+        try:
+            os.link(tmp, path)  # atomic: if another worker got there first, theirs wins
+        except FileExistsError:
+            pass
+        finally:
+            tmp.unlink(missing_ok=True)
+    return path.read_text().strip()
+
+
+def create_app(test_config: dict | None = None) -> Flask:
+    app = Flask(__name__)
+    env = os.environ.get
+    app.config.update(
+        DATA_DIR=env("COOKBOOK_DATA", "data"),
+        SITE_TITLE=env("SITE_TITLE", "The Cookbook"),
+        SITE_TAGLINE=env("SITE_TAGLINE", "A kitchen notebook"),
+        SITE_PASSWORD=env("SITE_PASSWORD", ""),  # set it to lock the whole site behind a code
+        ADMIN_PASSWORD=env("ADMIN_PASSWORD", ""),  # set it to turn on /admin
+        API_TOKEN=env("API_TOKEN", ""),  # set it to turn on the import API
+        MAX_CONTENT_LENGTH=80 * 1024 * 1024,
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=env("COOKIE_SECURE", "0") == "1",
+        PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 90,
+    )
+    if test_config:
+        app.config.update(test_config)
+
+    data_dir = Path(app.config["DATA_DIR"]).resolve()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    app.config["DATABASE"] = str(data_dir / "cookbook.db")
+    app.config["MEDIA_DIR"] = str(data_dir / "images")
+    Path(app.config["MEDIA_DIR"]).mkdir(exist_ok=True)
+    app.secret_key = app.config.get("SECRET_KEY") or _secret_key(data_dir)
+
+    if env("TRUST_PROXY", "0") == "1":  # behind a reverse proxy (Caddy, nginx, Traefik...)
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+    from . import admin, api, db, security, views
+
+    db.init_app(app)
+    security.init_app(app)
+    app.register_blueprint(views.bp)
+    app.register_blueprint(admin.bp)
+    app.register_blueprint(api.bp)
+    return app

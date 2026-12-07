@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Kitchen · {{ site_title }}{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block content %}
+<header class="masthead">
+  <div class="masthead-row">
+    <h1 class="display">The Kitchen</h1>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-quiet mono" type="submit">sign out</button>
+    </form>
+  </div>
+  <nav class="mono navline"><a href="{{ url_for('views.index') }}">← the site</a><i>•</i><a href="{{ url_for('admin.new') }}">+ new recipe</a><i>•</i><span>{{ recipes|length }} recipes</span></nav>
+</header>
+
+<ul class="ledger admin-list">
+  {% for r in recipes %}
+  <li>
+    <a href="{{ url_for('admin.edit', slug=r.slug) }}">{{ r.title }}</a>
+    <span class="mono muted tag">[{{ r.course|lower }}]{% if not r.cover %} · no photo{% endif %}</span>
+    <span class="mono row-actions">
+      <a href="{{ url_for('views.recipe', slug=r.slug) }}">view</a>
+      <a href="{{ url_for('admin.export', slug=r.slug) }}">.md</a>
+    </span>
+  </li>
+  {% else %}
+  <li class="muted">No recipes yet. <a href="{{ url_for('admin.new') }}">Add the first one →</a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

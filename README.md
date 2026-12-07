@@ -1,0 +1,131 @@
+# The Cookbook
+
+A small recipe website for a home server. Each recipe gets a book-cover card on the front page and a textbook-style page with:
+
+- ingredients you can tick off;
+- a servings scaler;
+- method steps you tap when they're done;
+- a cook mode that keeps the screen awake;
+- a clean printout.
+
+It runs on Flask with SQLite. Everything it stores (the database and the photos) lives in one Docker volume.
+
+## Run it on the server
+
+You need Docker with the Compose plugin.
+
+```sh
+git clone https://github.com/GamerShamer905/Cookbook.git
+cd Cookbook
+scripts/make-env.sh        # writes .env with random secrets and prints the admin password
+docker compose up -d       # pulls ghcr.io/gamershamer905/cookbook, or add --build to build it here
+```
+
+The site is now at `http://<server>:8080`. To change the port, edit `compose.yaml`.
+
+**To update:** run `git pull && docker compose pull && docker compose up -d`. If you build on the server, run `docker compose up -d --build` instead.
+
+GitHub Actions builds the image on every push to `main`, for both `amd64` and `arm64`. The first time it does, open GitHub, go to **Packages**, then **cookbook**, then **Package settings**, and make the package public. Otherwise the server must run `docker login ghcr.io` before it can pull.
+
+### Putting it on the internet
+
+The site is public by default: anyone who can reach it can read the recipes. Only `/admin` and the API need a password or token.
+
+To reach it from outside your home, put it behind something that adds HTTPS, for example:
+
+- a Cloudflare Tunnel, which needs no port forwarding;
+- Caddy or nginx, with ports 80 and 443 forwarded to the server.
+
+Then set `COOKIE_SECURE=1` and `TRUST_PROXY=1` in `.env` and run `docker compose up -d` again.
+
+To make it private again, set `SITE_PASSWORD` in `.env`. Every page, photo included, will then ask for that code.
+
+## Adding recipes
+
+There are three ways:
+
+1. **On the site.** Open `/admin` (the "cook's door" link in the footer) and sign in with `ADMIN_PASSWORD`. Fill in the form, or paste a whole recipe as Markdown. Photos can be added, removed or made the cover there.
+2. **From a computer.** Use `scripts/import_recipe.py`, which needs only Python. Put this in `.import.env` next to `compose.yaml`:
+   ```
+   COOKBOOK_URL=http://homeserver:8080
+   COOKBOOK_TOKEN=<API_TOKEN from the server's .env>
+   ```
+   then run:
+   ```sh
+   scripts/import_recipe.py "Lemon Drizzle.md" lemon-1.jpg lemon-2.jpg
+   scripts/import_recipe.py --list
+   scripts/import_recipe.py --delete lemon-drizzle
+   ```
+   The first photo becomes the cover. Sending a recipe with a title that already exists updates that recipe.
+3. **Through the API** (`app/api.py`). Send `POST /api/recipes` with `Authorization: Bearer <API_TOKEN>`.
+
+### The recipe format
+
+```markdown
+---
+title: Lemon Drizzle Cake
+course: Baking        # Breakfast, Mains, Sides, Desserts, Baking or Drinks
+cuisine: British
+serves: 8
+prep: 15 min
+cook: 45 min
+difficulty: easy
+source: https://example.com/lemon-drizzle
+---
+
+A line or two about it. This becomes the intro.
+
+## Ingredients
+- 225g softened butter
+- 1 1/2 cups caster sugar
+### For the drizzle
+- ½ lemon, juiced
+
+## Method
+1. Heat the oven to 180°C.
+2. Beat the butter and sugar. Serve with [[Lemon Curd]].
+
+## Tips
+Keeps for a week in a tin.
+```
+
+How the format works:
+
+- A quantity at the start of an ingredient (`200g`, `1 1/2`, `½`, `2-3`) changes when someone uses the servings scaler.
+- A `### Heading` inside Ingredients or Method becomes a subheading.
+- `[[Other Recipe]]` links to that recipe by its title.
+- Text can use `**bold**`, `*italic*` and `[link](https://...)`.
+
+Photos are resized (2000px and 800px) and re-saved as JPEG. That strips their metadata, so a phone's GPS location never ends up on the site.
+
+## Backups
+
+All the data is in the `cookbook-data` volume. To copy it out:
+
+```sh
+docker run --rm -v cookbook_cookbook-data:/data -v "$PWD":/backup alpine tar czf /backup/cookbook-backup.tgz -C /data .
+```
+
+To get one recipe as Markdown, open it in `/admin` and use the `.md` link.
+
+## Developing
+
+```sh
+uv venv --python 3.13 .venv && uv pip install -r requirements.txt pytest
+.venv/bin/pytest -q
+COOKBOOK_DATA=./data ADMIN_PASSWORD=pw API_TOKEN=tok .venv/bin/flask --app app run --debug
+```
+
+| Path | What it is |
+| --- | --- |
+| `app/views.py` | The public pages |
+| `app/admin.py` | `/admin` |
+| `app/api.py` | The import API |
+| `app/db.py` | SQLite |
+| `app/text.py` | The recipe format, quantities and inline formatting |
+| `app/media.py` | Photos |
+| `app/security.py` | The lock, the login, CSRF and security headers |
+| `app/templates/` | The pages |
+| `app/static/` | CSS, JS and the self-hosted fonts |
+
+The fonts are Newsreader, JetBrains Mono and Caveat, all under the SIL Open Font License. The design takes cues from the Socratica Toolbox, Ellie Huxtable's and Jacky Zhao's sites, and recipe sites like RecipeTin Eats and Smitten Kitchen.
