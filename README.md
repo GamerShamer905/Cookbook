@@ -47,7 +47,11 @@ To reach it from outside your home, put it behind something that adds HTTPS, for
 
 Nothing else to set: by default the app trusts the proxy in front of it for the visitor's address and HTTPS (`TRUST_PROXY=1`), and marks the login cookie secure whenever the visit is HTTPS (`COOKIE_SECURE=auto`).
 
-To make it private again, set `SITE_PASSWORD`. Every page, photo included, will then ask for that code.
+To hide the site while you work on it, sign in to `/admin` and flip the **site: public / private** switch. While it's private, only you (signed in) can see it; everyone else gets a "Not open yet" page.
+
+To share it with a code instead, set `SITE_PASSWORD`. Every page, photo included, will then ask for that code.
+
+The ticker at the top shows headlines from the BBC page in `NEWS_URL` (by default, the BBC's food topic), refreshed every 30 minutes. Set `NEWS_URL` to empty to turn it off.
 
 ## Adding recipes
 

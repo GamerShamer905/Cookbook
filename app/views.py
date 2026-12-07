@@ -2,12 +2,12 @@
 
 import json
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 from flask import (Blueprint, abort, current_app, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import db, media, security, text
+from . import db, media, news, security, text
 
 bp = Blueprint("views", __name__)
 
@@ -20,26 +20,9 @@ COURSE_STYLE = {  # card colour and the doodle drawn on it
     "Drinks": ("blue", "mug"),
     "More": ("slate", "spoon"),
 }
-NEWS_DAYS = 30  # recipes added in this many days show in the ticker
-
-
 def ticker() -> list[str]:
-    """The ticker's items: "new: <title>" for recent recipes, newest first, or "no news".
-    Repeated so the scrolling strip fills a wide screen."""
-    if not security.is_unlocked():  # a locked site keeps its titles to itself
-        return ["no news"] * 8
-    cutoff = datetime.now(timezone.utc) - timedelta(days=NEWS_DAYS)
-    items = []
-    for r in sorted(db.all_recipes(), key=lambda r: r["created_at"], reverse=True)[:8]:
-        try:
-            added = datetime.fromisoformat(r["created_at"])
-        except (TypeError, ValueError):
-            continue
-        if added.tzinfo is None:
-            added = added.replace(tzinfo=timezone.utc)
-        if added >= cutoff:
-            items.append(f"new: {r['title'].lower()}")
-    items = items or ["no news"]
+    """BBC headlines for the ticker, or "no news". Repeated so the strip fills a wide screen."""
+    items = news.headlines(current_app.config["NEWS_URL"]) or ["no news"]
     return items * -(-8 // len(items))
 
 
@@ -67,7 +50,7 @@ def site():
     return {"site_title": current_app.config["SITE_TITLE"],
             "site_tagline": current_app.config["SITE_TAGLINE"],
             "ticker": ticker(), "courses": db.COURSES, "course_style": COURSE_STYLE,
-            "locked": bool(current_app.config["SITE_PASSWORD"])}
+            "locked": bool(current_app.config["SITE_PASSWORD"]) or security.is_private()}
 
 
 @bp.route("/")
@@ -132,7 +115,7 @@ def photo(name):
     if not media.valid_name(name):
         abort(404)
     resp = send_from_directory(current_app.config["MEDIA_DIR"], name, max_age=60 * 60 * 24 * 30)
-    if current_app.config["SITE_PASSWORD"]:
+    if current_app.config["SITE_PASSWORD"] or security.is_private():
         resp.headers["Cache-Control"] = "private, max-age=2592000"
     return resp
 
@@ -142,6 +125,8 @@ def unlock():
     target = security.safe_next(request.values.get("next"))
     if security.is_unlocked():
         return redirect(target)
+    if security.is_private():
+        return render_template("unlock.html", private=True, next=target), 403
     error = None
     if request.method == "POST":
         key = f"unlock:{request.remote_addr}"

@@ -40,6 +40,10 @@ CREATE TABLE IF NOT EXISTS images (
   position  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS images_recipe ON images(recipe_id, position);
+CREATE TABLE IF NOT EXISTS settings (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 """
 
 
@@ -93,6 +97,20 @@ def clean(data: dict) -> dict:
     if not out["title"]:
         raise ValueError("A recipe needs a title.")
     return out
+
+
+# ---- settings ----
+
+def get_setting(key: str, default: str = "") -> str:
+    row = get_db().execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_setting(key: str, value: str):
+    db = get_db()
+    db.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
+               "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))
+    db.commit()
 
 
 # ---- reading ----

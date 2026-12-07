@@ -1,4 +1,4 @@
-"""The lock (an optional code for the whole site), the admin login, CSRF and login throttling."""
+"""The lock (an optional code for the whole site), private mode, the admin login, CSRF and login throttling."""
 
 import hmac
 import secrets
@@ -7,6 +7,8 @@ from collections import defaultdict, deque
 from functools import wraps
 
 from flask import abort, current_app, redirect, request, session, url_for
+
+from . import db
 
 OPEN_ENDPOINTS = {"static", "views.unlock", "views.healthz", "admin.login"}
 
@@ -19,8 +21,17 @@ def is_admin() -> bool:
     return bool(session.get("admin")) and bool(current_app.config["ADMIN_PASSWORD"])
 
 
+def is_private() -> bool:
+    """Private mode, switched in /admin: only the signed-in admin sees the site."""
+    return db.get_setting("private") == "1"
+
+
 def is_unlocked() -> bool:
-    return not current_app.config["SITE_PASSWORD"] or session.get("unlocked") or is_admin()
+    if is_admin():
+        return True
+    if is_private():
+        return False
+    return not current_app.config["SITE_PASSWORD"] or bool(session.get("unlocked"))
 
 
 def safe_next(target: str | None) -> str:
@@ -91,7 +102,7 @@ def init_app(app):
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
             "script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         )
-        locked = current_app.config["SITE_PASSWORD"] and request.endpoint != "static"
+        locked = request.endpoint != "static" and (current_app.config["SITE_PASSWORD"] or is_private())
         if locked or request.blueprint == "admin":
             resp.headers.setdefault("Cache-Control", "private, no-store")
         return resp

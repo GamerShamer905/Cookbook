@@ -9,6 +9,12 @@
     <span class="cover-issue mono">locked</span>
     {{ doodle('egg') }}
   </div>
+  {% if private %}
+  <div class="door-form">
+    <h1 class="display">Not open yet</h1>
+    <p class="hand">the recipes are still being written. come back soon</p>
+  </div>
+  {% else %}
   <form method="post" class="door-form">
     <h1 class="display">Locked</h1>
     <p class="hand">enter the code to see the recipes</p>
@@ -19,5 +25,6 @@
     {% if error %}<p class="error mono">{{ error }}</p>{% endif %}
     <button class="btn mono" type="submit">let me in →</button>
   </form>
+  {% endif %}
 </section>
 {% endblock %}

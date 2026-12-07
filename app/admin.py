@@ -38,7 +38,16 @@ def logout():
 @bp.route("/")
 @security.admin_required
 def home():
-    return render_template("admin/list.html", recipes=db.all_recipes())
+    return render_template("admin/list.html", recipes=db.all_recipes(), private=security.is_private())
+
+
+@bp.route("/visibility", methods=["POST"])
+@security.admin_required
+def visibility():
+    private = request.form.get("private") == "1"
+    db.set_setting("private", "1" if private else "0")
+    flash("The site is private now. Only you can see it." if private else "The site is public now.")
+    return redirect(url_for("admin.home"))
 
 
 def _save_photos(recipe_id: int) -> list[str]:

@@ -4,7 +4,7 @@ import re
 import pytest
 from PIL import Image
 
-from app import create_app, text
+from app import create_app, news, text
 
 RECIPE_MD = """---
 title: Lemon Drizzle Cake
@@ -49,7 +49,7 @@ def jpeg(color=(200, 120, 40), size=(64, 48)):
 @pytest.fixture
 def app(tmp_path):
     return create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "test", "ADMIN_PASSWORD": "pw",
-                       "API_TOKEN": "tok", "SITE_PASSWORD": ""})
+                       "API_TOKEN": "tok", "SITE_PASSWORD": "", "NEWS_URL": ""})
 
 
 @pytest.fixture
@@ -235,7 +235,8 @@ def test_open_redirect_blocked(client):
 # ---- lock
 
 def test_site_lock(tmp_path):
-    app = create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "x", "SITE_PASSWORD": "open sesame"})
+    app = create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "x", "SITE_PASSWORD": "open sesame",
+                      "NEWS_URL": ""})
     c = app.test_client()
     r = c.get("/")
     assert r.status_code == 302 and "/unlock" in r.headers["Location"]
@@ -256,8 +257,33 @@ def test_https_behind_proxy_secure_cookie(client):
     assert "Secure" not in r.headers.get("Set-Cookie", "Secure-absent")
 
 
-def test_ticker_shows_new_recipes_or_no_news(client):
+def test_ticker_headlines_or_no_news(client):
     assert "no news" in client.get("/").get_data(as_text=True)
+    page = ('<h2 data-testid="card-headline" class="x">Baker revives lost loaf</h2>'
+            '<h2 data-testid="card-headline">MasterChef progress &#x27;incredible&#x27;</h2>'
+            '<h2 data-testid="card-headline">Baker revives lost loaf</h2>')
+    assert news.parse(page) == ["Baker revives lost loaf", "MasterChef progress 'incredible'"]
+
+
+def login(client):
+    token = csrf(client, "/admin/login")
+    client.post("/admin/login", data={"password": "pw", "csrf": token})
+
+
+def test_private_switch(client, app):
     assert api_post(client).status_code in (200, 201)
-    html = client.get("/").get_data(as_text=True)
-    assert "new: lemon drizzle cake" in html and "no news" not in html
+    login(client)
+    assert "site: <b>public</b>" in client.get("/admin/").get_data(as_text=True)
+    client.post("/admin/visibility", data={"private": "1", "csrf": csrf(client, "/admin/")})
+    assert "site: <b>private</b>" in client.get("/admin/").get_data(as_text=True)
+    assert client.get("/").status_code == 200  # the admin still sees everything
+
+    visitor = app.test_client()
+    r = visitor.get("/r/lemon-drizzle-cake")
+    assert r.status_code == 302 and "/unlock" in r.headers["Location"]
+    r = visitor.get("/unlock")
+    assert r.status_code == 403 and "Not open yet" in r.get_data(as_text=True)
+    assert "Lemon Drizzle" not in r.get_data(as_text=True)
+
+    client.post("/admin/visibility", data={"private": "0", "csrf": csrf(client, "/admin/")})
+    assert visitor.get("/r/lemon-drizzle-cake").status_code == 200

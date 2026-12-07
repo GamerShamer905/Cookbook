@@ -13,6 +13,15 @@
   <nav class="mono navline"><a href="{{ url_for('views.index') }}">← the site</a><i>•</i><a href="{{ url_for('admin.new') }}">+ new recipe</a><i>•</i><span>{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span></nav>
 </header>
 
+<form method="post" action="{{ url_for('admin.visibility') }}" class="visibility mono">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="private" value="{{ '0' if private else '1' }}">
+  <span>site: <b>{{ 'private' if private else 'public' }}</b>
+    <small class="muted">{{ 'only you can see it' if private else 'anyone can see it' }}</small></span>
+  <button class="switch{{ ' on' if private }}" type="submit" role="switch" aria-checked="{{ 'true' if private else 'false' }}"
+          aria-label="Private"><i></i></button>
+</form>
+
 <ul class="ledger admin-list">
   {% for r in recipes %}
   <li>

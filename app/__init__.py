@@ -45,6 +45,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         SITE_TITLE=env("SITE_TITLE", "The Cookbook"),
         SITE_TAGLINE=env("SITE_TAGLINE", "A kitchen notebook"),
         SITE_PASSWORD=env("SITE_PASSWORD", ""),  # set it to lock the whole site behind a code
+        NEWS_URL=env("NEWS_URL", "https://www.bbc.com/news/topics/ck58x1wp59nt"),  # ticker headlines; empty = none
         ADMIN_PASSWORD=env("ADMIN_PASSWORD", ""),  # set it to turn on /admin
         API_TOKEN=env("API_TOKEN", ""),  # set it to turn on the import API
         MAX_CONTENT_LENGTH=80 * 1024 * 1024,
