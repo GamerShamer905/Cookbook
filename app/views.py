@@ -102,6 +102,13 @@ def _jsonld(r) -> str:
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 
 
+@bp.route("/terms")
+def terms():
+    credited = [r for r in db.all_recipes() if r.get("credit")]
+    return render_template("terms.html", credited=credited,
+                           news_url=current_app.config["NEWS_URL"] or "https://www.bbc.co.uk/news")
+
+
 @bp.route("/random")
 def surprise():
     recipes = db.all_recipes()

@@ -287,3 +287,12 @@ def test_private_switch(client, app):
 
     client.post("/admin/visibility", data={"private": "0", "csrf": csrf(client, "/admin/")})
     assert visitor.get("/r/lemon-drizzle-cake").status_code == 200
+
+
+def test_credit_field_and_terms_page(client):
+    md = RECIPE_MD.replace("cook: 45 min\n", "cook: 45 min\ncredit: Adapted from Nigella Lawson\n")
+    assert api_post(client, md=md).status_code in (200, 201)
+    assert "credit → Adapted from Nigella Lawson" in client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
+    html = client.get("/terms").get_data(as_text=True)
+    assert "Lemon Drizzle Cake" in html and "Adapted from Nigella Lawson" in html
+    assert "terms & credits" in client.get("/").get_data(as_text=True)

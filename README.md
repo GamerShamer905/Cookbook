@@ -84,6 +84,7 @@ prep: 15 min
 cook: 45 min
 difficulty: easy
 source: https://example.com/lemon-drizzle
+credit: Adapted from Nigella Lawson's lemon drizzle   # who it came from; optional
 ---
 
 A line or two about it. This becomes the intro.

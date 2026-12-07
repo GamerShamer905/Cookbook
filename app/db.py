@@ -11,7 +11,7 @@ from flask import current_app, g
 COURSES = ["Breakfast", "Mains", "Sides", "Desserts", "Baking", "Drinks", "More"]
 FIELDS = [
     "title", "course", "cuisine", "serves", "prep", "cook", "difficulty",
-    "source", "intro", "ingredients", "method", "tips",
+    "source", "credit", "intro", "ingredients", "method", "tips",
 ]
 
 SCHEMA = """
@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS recipes (
   cook        TEXT NOT NULL DEFAULT '',
   difficulty  TEXT NOT NULL DEFAULT '',
   source      TEXT NOT NULL DEFAULT '',
+  credit      TEXT NOT NULL DEFAULT '',
   intro       TEXT NOT NULL DEFAULT '',
   ingredients TEXT NOT NULL DEFAULT '',
   method      TEXT NOT NULL DEFAULT '',
@@ -70,6 +71,9 @@ def close_db(_exc=None):
 def init_app(app):
     with connect(app.config["DATABASE"]) as conn:
         conn.executescript(SCHEMA)
+        cols = {row[1] for row in conn.execute("PRAGMA table_info(recipes)")}
+        if "credit" not in cols:  # databases made before recipes had credits
+            conn.execute("ALTER TABLE recipes ADD COLUMN credit TEXT NOT NULL DEFAULT ''")
     app.teardown_appcontext(close_db)
 
 

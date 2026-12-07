@@ -98,6 +98,9 @@
   </section>
   {% endif %}
 
+  {% if r.credit %}
+  <p class="source mono muted">credit → {{ r.credit }}</p>
+  {% endif %}
   {% if r.source %}
   <p class="source mono muted">source → {% if r.source.startswith('http') %}<a href="{{ r.source }}" rel="noopener" target="_blank">{{ r.source.split('/')[2] }}</a>{% else %}{{ r.source }}{% endif %}</p>
   {% endif %}

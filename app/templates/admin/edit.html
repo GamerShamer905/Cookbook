@@ -14,7 +14,7 @@
   {% if not r.slug %}
   <details class="paste">
     <summary class="mono">or paste a whole recipe as Markdown</summary>
-    <textarea name="markdown" rows="12" placeholder="---&#10;title: Lemon Drizzle&#10;course: Baking&#10;serves: 8&#10;---&#10;&#10;## Ingredients&#10;- 225g butter&#10;&#10;## Method&#10;1. Heat the oven…"></textarea>
+    <textarea name="markdown" rows="12" placeholder="---&#10;title: Lemon Drizzle&#10;course: Baking&#10;serves: 8&#10;credit: Adapted from Nigella Lawson&#10;---&#10;&#10;## Ingredients&#10;- 225g butter&#10;&#10;## Method&#10;1. Heat the oven…"></textarea>
     <p class="hint">If this box has text, it's used instead of the fields below.</p>
   </details>
   {% endif %}
@@ -29,6 +29,8 @@
     <label class="field mono"><span>prep</span><input name="prep" value="{{ r.prep or '' }}" placeholder="15 min"></label>
     <label class="field mono"><span>cook</span><input name="cook" value="{{ r.cook or '' }}" placeholder="1 hr 10 min"></label>
     <label class="field mono wide"><span>source</span><input name="source" value="{{ r.source or '' }}" placeholder="Grandma, or a link"></label>
+    <label class="field mono wide"><span>credit</span><input name="credit" value="{{ r.credit or '' }}" placeholder="Adapted from Nigella Lawson's lemon drizzle, How to Be a Domestic Goddess">
+      <small class="hint">Who the recipe came from, or who it's based on. Shown on the recipe page and the credits page.</small></label>
   </div>
 
   <label class="field mono"><span>intro</span>

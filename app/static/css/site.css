@@ -343,3 +343,7 @@ body.cooking .step .num { font-size: 2.6rem; }
 .switch i { position: absolute; top: 0.2rem; left: 0.2rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--muted); transition: transform 0.15s, background 0.15s; }
 .switch.on { background: var(--accent); }
 .switch.on i { transform: translateX(1.3rem); background: #fff; }
+
+/* ---------------------------------------------------------------- terms & credits */
+.terms section { margin: 2.2rem 0 0; }
+.terms section p { font-size: 1.08rem; line-height: 1.6; color: var(--ink-soft); }

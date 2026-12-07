@@ -197,7 +197,7 @@ def parse_markdown(text: str) -> dict:
         return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
     fields = {k: str(data.get(k) or "").strip() for k in
-              ("title", "course", "cuisine", "serves", "prep", "cook", "difficulty", "source")}
+              ("title", "course", "cuisine", "serves", "prep", "cook", "difficulty", "source", "credit")}
     fields["intro"] = block(buckets["intro"]) or str(data.get("intro") or "").strip()
     fields["ingredients"] = "\n".join(buckets["ingredients"])
     fields["method"] = "\n".join(buckets["method"])
@@ -208,7 +208,7 @@ def parse_markdown(text: str) -> dict:
 def to_markdown(r: dict) -> str:
     """The inverse of parse_markdown, for export and backups."""
     front = {k: r.get(k) for k in ("title", "course", "cuisine", "serves", "prep", "cook",
-                                    "difficulty", "source") if r.get(k)}
+                                    "difficulty", "source", "credit") if r.get(k)}
     out = ["---", yaml.safe_dump(front, sort_keys=False, allow_unicode=True).strip(), "---", ""]
     if r.get("intro"):
         out += [r["intro"], ""]
