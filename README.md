@@ -19,7 +19,7 @@ GitHub Actions builds the image on every push to `main`, for `amd64` and `arm64`
 1. Make the settings file on any computer with a copy of this repo: run `scripts/make-env.sh`. It writes `.env` with random secrets and prints the admin password.
 2. In Portainer, go to **Stacks**, then **Add stack**. Choose **Repository**, with URL `https://github.com/GamerShamer905/Cookbook` and compose path `compose.yaml`. You can also choose **Web editor** and paste `compose.yaml` in.
 3. Under **Environment variables**, click **Load variables from .env file** and pick that `.env`.
-4. Deploy. The site is at `http://<server>:8080`.
+4. Deploy. The site is at `http://<server>:8080`. To use another port, change `PORT` in the stack's variables and redeploy.
 
 To update by hand, open the stack, click **Pull and redeploy** and turn on **Re-pull image**. If the stack comes from the repository, turn on **GitOps updates** with **Re-pull image**. Portainer then redeploys by itself after every push.
 
