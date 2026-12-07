@@ -12,20 +12,29 @@ It runs on Flask with SQLite. Everything it stores (the database and the photos)
 
 ## Run it on the server
 
-You need Docker with the Compose plugin.
+GitHub Actions builds the image on every push to `main`, for `amd64` and `arm64`, and publishes it as `ghcr.io/gamershamer905/cookbook:latest`. The package is private, so the server needs a GHCR login: a GitHub token with `read:packages`.
+
+### With Portainer
+
+1. Make the settings file on any computer with a copy of this repo: run `scripts/make-env.sh`. It writes `.env` with random secrets and prints the admin password.
+2. In Portainer, go to **Stacks**, then **Add stack**. Choose **Repository**, with URL `https://github.com/GamerShamer905/Cookbook` and compose path `compose.yaml`. You can also choose **Web editor** and paste `compose.yaml` in.
+3. Under **Environment variables**, click **Load variables from .env file** and pick that `.env`.
+4. Deploy. The site is at `http://<server>:8080`.
+
+To update by hand, open the stack, click **Pull and redeploy** and turn on **Re-pull image**. If the stack comes from the repository, turn on **GitOps updates** with **Re-pull image**. Portainer then redeploys by itself after every push.
+
+The data lives in the `cookbook_cookbook-data` volume, so redeploying never loses recipes. Keep `SECRET_KEY` the same between deploys, or everyone gets signed out.
+
+### With plain Docker Compose
 
 ```sh
-git clone https://github.com/GamerShamer905/Cookbook.git
-cd Cookbook
-scripts/make-env.sh        # writes .env with random secrets and prints the admin password
-docker compose up -d       # pulls ghcr.io/gamershamer905/cookbook, or add --build to build it here
+git clone https://github.com/GamerShamer905/Cookbook.git && cd Cookbook
+scripts/make-env.sh
+docker login ghcr.io          # once, with a token that has read:packages
+docker compose up -d
 ```
 
-The site is now at `http://<server>:8080`. To change the port, edit `compose.yaml`.
-
-**To update:** run `git pull && docker compose pull && docker compose up -d`. If you build on the server, run `docker compose up -d --build` instead.
-
-GitHub Actions builds the image on every push to `main`, for both `amd64` and `arm64`. The first time it does, open GitHub, go to **Packages**, then **cookbook**, then **Package settings**, and make the package public. Otherwise the server must run `docker login ghcr.io` before it can pull.
+To update: `docker compose pull && docker compose up -d`. To build the image on the server instead of pulling it: `docker build -t ghcr.io/gamershamer905/cookbook:latest . && docker compose up -d`.
 
 ### Putting it on the internet
 
@@ -36,9 +45,9 @@ To reach it from outside your home, put it behind something that adds HTTPS, for
 - a Cloudflare Tunnel, which needs no port forwarding;
 - Caddy or nginx, with ports 80 and 443 forwarded to the server.
 
-Then set `COOKIE_SECURE=1` and `TRUST_PROXY=1` in `.env` and run `docker compose up -d` again.
+Then set `COOKIE_SECURE=1` and `TRUST_PROXY=1` in the stack's variables (or `.env`) and redeploy.
 
-To make it private again, set `SITE_PASSWORD` in `.env`. Every page, photo included, will then ask for that code.
+To make it private again, set `SITE_PASSWORD`. Every page, photo included, will then ask for that code.
 
 ## Adding recipes
 

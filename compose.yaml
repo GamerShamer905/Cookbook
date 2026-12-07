@@ -1,13 +1,22 @@
-# docker compose up -d          (pulls the image GitHub builds; add --build to build it here instead)
+# The Cookbook stack. Works as a Portainer stack (set the variables in the stack's
+# "Environment variables", or "Load variables from .env file") and with plain
+# `docker compose up -d`, which reads them from a .env file next to this one.
 services:
   cookbook:
     image: ghcr.io/gamershamer905/cookbook:latest
-    build: .
     container_name: cookbook
     restart: unless-stopped
     ports:
       - "8080:8000"
-    env_file: .env
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}     # turns on /admin
+      API_TOKEN: ${API_TOKEN:-}               # turns on the import API
+      SECRET_KEY: ${SECRET_KEY:-}             # signs logins; keep it the same between updates
+      SITE_PASSWORD: ${SITE_PASSWORD:-}       # empty = public site
+      SITE_TITLE: ${SITE_TITLE:-The Cookbook}
+      SITE_TAGLINE: ${SITE_TAGLINE:-A kitchen notebook}
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}      # 1 once it's behind HTTPS
+      TRUST_PROXY: ${TRUST_PROXY:-0}          # 1 once it's behind a reverse proxy or tunnel
     volumes:
       - cookbook-data:/data   # the database and the photos: back this up
 
