@@ -2,7 +2,7 @@
 
 import json
 import random
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from flask import (Blueprint, abort, current_app, redirect, render_template, request,
                    send_from_directory, session, url_for)
@@ -20,11 +20,27 @@ COURSE_STYLE = {  # card colour and the doodle drawn on it
     "Drinks": ("blue", "mug"),
     "More": ("slate", "spoon"),
 }
-TICKER = [
-    "the supper scrolls", "the pantry papers", "the crumb catalogue", "the larder ledger",
-    "the stove-side stories", "the whisk works", "the simmer sheets", "the saucepan scriptures",
-    "the batter bulletin", "the kitchen chronicle",
-]
+NEWS_DAYS = 30  # recipes added in this many days show in the ticker
+
+
+def ticker() -> list[str]:
+    """The ticker's items: "new: <title>" for recent recipes, newest first, or "no news".
+    Repeated so the scrolling strip fills a wide screen."""
+    if not security.is_unlocked():  # a locked site keeps its titles to itself
+        return ["no news"] * 8
+    cutoff = datetime.now(timezone.utc) - timedelta(days=NEWS_DAYS)
+    items = []
+    for r in sorted(db.all_recipes(), key=lambda r: r["created_at"], reverse=True)[:8]:
+        try:
+            added = datetime.fromisoformat(r["created_at"])
+        except (TypeError, ValueError):
+            continue
+        if added.tzinfo is None:
+            added = added.replace(tzinfo=timezone.utc)
+        if added >= cutoff:
+            items.append(f"new: {r['title'].lower()}")
+    items = items or ["no news"]
+    return items * -(-8 // len(items))
 
 
 def decorate(r: dict) -> dict:
@@ -50,7 +66,7 @@ def links_map(recipes) -> dict:
 def site():
     return {"site_title": current_app.config["SITE_TITLE"],
             "site_tagline": current_app.config["SITE_TAGLINE"],
-            "ticker": TICKER, "courses": db.COURSES, "course_style": COURSE_STYLE,
+            "ticker": ticker(), "courses": db.COURSES, "course_style": COURSE_STYLE,
             "locked": bool(current_app.config["SITE_PASSWORD"])}
 
 
@@ -130,7 +146,7 @@ def unlock():
     if request.method == "POST":
         key = f"unlock:{request.remote_addr}"
         if security.throttled(key):
-            error = "Too many tries. Have a cup of tea and try again in a bit."
+            error = "Too many tries. Wait fifteen minutes."
         elif security.same(request.form.get("code", ""), current_app.config["SITE_PASSWORD"]):
             session.clear()
             session.permanent = True
@@ -150,7 +166,7 @@ def healthz():
 
 @bp.app_errorhandler(404)
 def not_found(_e):
-    return render_template("error.html", code=404, message="This page has wandered off the menu."), 404
+    return render_template("error.html", code=404, message="That page doesn't exist."), 404
 
 
 @bp.app_errorhandler(400)

@@ -1,17 +1,16 @@
 {% extends "base.html" %}
 {% from "_doodles.html" import doodle %}
-{% block title %}Cook's door · {{ site_title }}{% endblock %}
+{% block title %}Sign in · {{ site_title }}{% endblock %}
 {% block main_class %}wrap narrow{% endblock %}
 {% block content %}
 <section class="door">
   <div class="cover c-coral door-cover" aria-hidden="true">
-    <span class="cover-title">The Kitchen</span>
-    <span class="cover-issue mono">staff only</span>
+    <span class="cover-title">Admin</span>
+    <span class="cover-issue mono">{{ site_title|lower }}</span>
     {{ doodle('pot') }}
   </div>
   <form method="post" class="door-form">
-    <h1 class="display">Cook's door</h1>
-    <p class="hand">aprons on.</p>
+    <h1 class="display">Sign in</h1>
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ next }}">
     <label class="field mono"><span>password</span>

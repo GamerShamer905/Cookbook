@@ -53,7 +53,7 @@ To make it private again, set `SITE_PASSWORD`. Every page, photo included, will 
 
 There are three ways:
 
-1. **On the site.** Open `/admin` (the "cook's door" link in the footer) and sign in with `ADMIN_PASSWORD`. Fill in the form, or paste a whole recipe as Markdown. Photos can be added, removed or made the cover there.
+1. **On the site.** Open `/admin` (the "sign in" link in the footer) and sign in with `ADMIN_PASSWORD`. Fill in the form, or paste a whole recipe as Markdown. Photos can be added, removed or made the cover there.
 2. **From a computer.** Use `scripts/import_recipe.py`, which needs only Python. Put this in `.import.env` next to `compose.yaml`:
    ```
    COOKBOOK_URL=http://homeserver:8080

@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Kitchen · {{ site_title }}{% endblock %}
+{% block title %}Admin · {{ site_title }}{% endblock %}
 {% block body_class %}admin{% endblock %}
 {% block content %}
 <header class="masthead">
   <div class="masthead-row">
-    <h1 class="display">The Kitchen</h1>
+    <h1 class="display">Admin</h1>
     <form method="post" action="{{ url_for('admin.logout') }}">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <button class="btn btn-quiet mono" type="submit">sign out</button>
     </form>
   </div>
-  <nav class="mono navline"><a href="{{ url_for('views.index') }}">← the site</a><i>•</i><a href="{{ url_for('admin.new') }}">+ new recipe</a><i>•</i><span>{{ recipes|length }} recipes</span></nav>
+  <nav class="mono navline"><a href="{{ url_for('views.index') }}">← the site</a><i>•</i><a href="{{ url_for('admin.new') }}">+ new recipe</a><i>•</i><span>{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span></nav>
 </header>
 
 <ul class="ledger admin-list">

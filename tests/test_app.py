@@ -254,3 +254,10 @@ def test_https_behind_proxy_secure_cookie(client):
     assert "Secure" in r.headers["Set-Cookie"]
     r = client.get("/admin/login")
     assert "Secure" not in r.headers.get("Set-Cookie", "Secure-absent")
+
+
+def test_ticker_shows_new_recipes_or_no_news(client):
+    assert "no news" in client.get("/").get_data(as_text=True)
+    assert api_post(client).status_code in (200, 201)
+    html = client.get("/").get_data(as_text=True)
+    assert "new: lemon drizzle cake" in html and "no news" not in html

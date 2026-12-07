@@ -17,8 +17,8 @@
 
 <section class="welcome">
   <p class="hand">Welcome!</p>
-  <p class="lede">Recipes from my kitchen, written down properly: the ones worth making twice.
-    Tick off ingredients as you go, scale a recipe up for a crowd, or switch on cook mode and the screen stays awake while your hands are covered in flour.</p>
+  <p class="lede">Recipes I cook at home and want to make again.
+    You can tick off ingredients as you go and change how many it serves. Cook mode keeps your screen on while you cook.</p>
 </section>
 
 {% if recipes %}
@@ -55,11 +55,11 @@
   </div>
   {% endfor %}
 </div>
-<p class="empty mono" id="none" hidden>nothing matches that. try another word?</p>
+<p class="empty mono" id="none" hidden>no recipes match that.</p>
 
 {% if latest %}
 <section class="latest">
-  <div class="sect-head"><h2 class="mono"># fresh from the oven</h2><span class="mono muted">~/latest</span></div>
+  <div class="sect-head"><h2 class="mono"># recently added</h2><span class="mono muted">~/latest</span></div>
   <ul class="ledger">
     {% for r in latest %}
     <li><a href="{{ url_for('views.recipe', slug=r.slug) }}">{{ r.title }}</a>
