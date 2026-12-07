@@ -1,4 +1,4 @@
-// The Cookbook: theme toggle, front-page search and filters, and the recipe page tools
+// The Cookbook: theme toggle, Start menu and Find, window buttons, clock, course tabs, and the recipe tools
 // (ticked ingredients, done steps, servings scaler, cook mode, print).
 (function () {
   "use strict";
@@ -23,40 +23,116 @@
     f.addEventListener("submit", function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   });
 
-  // ---- front page: search + course chips
-  var shelf = $("#shelf"), q = $("#q");
-  if (shelf && q) {
-    var course = "";
-    var filter = function () {
-      var words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  // ---- Start menu: opens from the cookbook button, Find filters every recipe
+  var startMenu = $("#start"), find = $("#find"), results = $("#find-results");
+  var openStart = function (focusFind) {
+    if (!startMenu) return;
+    startMenu.open = true;
+    if (focusFind && find) find.focus();
+  };
+  var closeStart = function (refocus) {
+    if (!startMenu || !startMenu.open) return;
+    startMenu.open = false;
+    if (refocus) $("summary", startMenu).focus();
+  };
+  if (startMenu) {
+    document.addEventListener("click", function (e) { if (!startMenu.contains(e.target)) closeStart(false); });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && startMenu.open) { closeStart(true); return; }
+      var typing = /input|textarea|select/i.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+      if (e.key === "/" && !typing) { e.preventDefault(); openStart(true); }
+    });
+    $$("[data-open-start]").forEach(function (b) {
+      b.addEventListener("click", function (e) { e.stopPropagation(); openStart(true); });
+    });
+  }
+  if (find && results) {
+    var rows = $$("li[data-search]", results), none = $(".none", results);
+    var runFind = function () {
+      var words = find.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
       var shown = 0;
-      $$(".cover", shelf).forEach(function (card) {
-        if (card.classList.contains("c-soon")) { card.hidden = !!(words.length || course); return; }
-        var hay = card.dataset.search || "";
-        var ok = (!course || card.dataset.course === course) && words.every(function (w) { return hay.indexOf(w) !== -1; });
-        card.hidden = !ok;
+      rows.forEach(function (li) {
+        var ok = words.length && shown < 8 && words.every(function (w) { return li.dataset.search.indexOf(w) !== -1; });
+        li.hidden = !ok;
         if (ok) shown++;
       });
-      $("#none").hidden = shown > 0;
+      none.hidden = !words.length || shown > 0;
+      results.hidden = !words.length;
     };
-    q.addEventListener("input", filter);
-    $$(".chip").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        $$(".chip").forEach(function (c) { c.classList.remove("on"); });
-        chip.classList.add("on");
-        course = chip.dataset.course;
-        filter();
-      });
+    find.addEventListener("input", runFind);
+    $("#find-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var first = rows.find(function (li) { return !li.hidden; });
+      if (first) location.href = $("a", first).href;
     });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "/" && document.activeElement !== q && !/input|textarea/i.test(document.activeElement.tagName)) {
-        e.preventDefault(); q.focus();
+    find.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") {
+        var first = rows.find(function (li) { return !li.hidden; });
+        if (first) { e.preventDefault(); $("a", first).focus(); }
       }
+    });
+    results.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      var links = rows.filter(function (li) { return !li.hidden; }).map(function (li) { return $("a", li); });
+      var i = links.indexOf(document.activeElement);
+      if (i === -1) return;
+      e.preventDefault();
+      if (e.key === "ArrowUp" && i === 0) find.focus();
+      else if (links[i + (e.key === "ArrowDown" ? 1 : -1)]) links[i + (e.key === "ArrowDown" ? 1 : -1)].focus();
     });
   }
 
+  // ---- taskbar clock
+  var clock = $("#clock");
+  if (clock) {
+    var tick = function () {
+      var d = new Date();
+      clock.textContent = d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+    };
+    tick(); setInterval(tick, 15000);
+  }
+
+  // ---- window buttons: minimise rolls a window up, maximise widens it
+  $$("[data-win]").forEach(function (b) {
+    var win = b.closest(".win");
+    b.addEventListener("click", function () {
+      if (b.dataset.win === "min") {
+        var min = win.classList.toggle("min");
+        b.setAttribute("aria-expanded", min ? "false" : "true");
+      } else {
+        var max = win.classList.toggle("max");
+        b.setAttribute("aria-pressed", max ? "true" : "false");
+      }
+    });
+  });
+
+  // ---- front page: course tabs
+  var shelf = $("#shelf");
+  if (shelf) {
+    var tabs = $$(".tab[data-course]"), count = $("#count"), noneMsg = $("#none");
+    var pick = function (course) {
+      var shown = 0;
+      $$(".ico", shelf).forEach(function (ico) {
+        if (ico.classList.contains("ghost")) { ico.hidden = !!course; return; }
+        var ok = !course || ico.dataset.course === course;
+        ico.hidden = !ok;
+        if (ok) shown++;
+      });
+      tabs.forEach(function (t) {
+        var on = t.dataset.course === course;
+        t.classList.toggle("on", on);
+        t.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      if (count) count.textContent = shown + " recipe" + (shown === 1 ? "" : "s");
+      if (noneMsg) noneMsg.hidden = !course || shown > 0;
+    };
+    tabs.forEach(function (t) { t.addEventListener("click", function () { pick(t.dataset.course); }); });
+    var wanted = new URLSearchParams(location.search).get("course");
+    if (wanted && tabs.some(function (t) { return t.dataset.course === wanted; })) pick(wanted);
+  }
+
   // ---- recipe page
-  var article = $("article[data-slug]");
+  var article = $("[data-slug]");
   if (!article) return;
   var key = "cookbook:" + article.dataset.slug;
   var state = store.get(key) || { ticks: [], steps: [] };
@@ -77,9 +153,11 @@
     steps.forEach(function (s) { s.classList.toggle("current", s === first && document.body.classList.contains("cooking")); });
   };
   steps.forEach(function (step, i) {
-    step.classList.toggle("done", state.steps.indexOf(i) !== -1);
+    var isDone = state.steps.indexOf(i) !== -1;
+    step.classList.toggle("done", isDone);
+    step.setAttribute("aria-pressed", isDone ? "true" : "false");
     var toggle = function () {
-      step.classList.toggle("done");
+      step.setAttribute("aria-pressed", step.classList.toggle("done") ? "true" : "false");
       state.steps = steps.map(function (s, j) { return s.classList.contains("done") ? j : -1; }).filter(function (j) { return j >= 0; });
       save(); markCurrent();
     };
@@ -90,7 +168,7 @@
   var reset = $("[data-action=reset]");
   if (reset) reset.addEventListener("click", function () {
     boxes.forEach(function (b) { b.checked = false; });
-    steps.forEach(function (s) { s.classList.remove("done"); });
+    steps.forEach(function (s) { s.classList.remove("done"); s.setAttribute("aria-pressed", "false"); });
     state = { ticks: [], steps: [] }; save(); markCurrent();
   });
 

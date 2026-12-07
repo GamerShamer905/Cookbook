@@ -1,22 +1,26 @@
 {% extends "base.html" %}
-{% from "_doodles.html" import doodle %}
+{% from "_win.html" import window %}
 {% block title %}Chef's door · {{ site_title }}{% endblock %}
-{% block main_class %}wrap narrow{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block task_icon %}{{ icon("key", 16) }}{% endblock %}
+{% block task %}Log On{% endblock %}
 {% block content %}
-<section class="door">
-  <div class="cover c-coral door-cover" aria-hidden="true">
-    <span class="cover-title">Admin</span>
-    <span class="cover-issue mono">{{ site_title|lower }}</span>
-    {{ doodle('pot') }}
+{% call window("Chef's door", "key", id="logon", cls="dialog", close=url_for('views.index')) %}
+  {{ icon("chef", 40, cls="big") }}
+  <div>
+    <h1>Switch to chef</h1>
+    <p class="msg">Type the chef password to log on to the kitchen.</p>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="row"><span>User name:</span><input type="text" value="chef" readonly tabindex="-1" aria-readonly="true"></label>
+      <label class="row"><span>Password:</span><input type="password" name="password" autocomplete="current-password" autofocus required></label>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <div class="btn-row end">
+        <button class="btn default" type="submit">OK</button>
+        <a class="btn" href="{{ url_for('views.index') }}">Cancel</a>
+      </div>
+    </form>
   </div>
-  <form method="post" class="door-form">
-    <h1 class="display">Chef's door</h1>
-    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <input type="hidden" name="next" value="{{ next }}">
-    <label class="field mono"><span>password</span>
-      <input type="password" name="password" autocomplete="current-password" autofocus required></label>
-    {% if error %}<p class="error mono">{{ error }}</p>{% endif %}
-    <button class="btn mono" type="submit">sign in →</button>
-  </form>
-</section>
+{% endcall %}
 {% endblock %}

@@ -1,72 +1,91 @@
 {% extends "base.html" %}
-{% from "_doodles.html" import doodle %}
+{% from "_win.html" import window %}
 {% block body_class %}home{% endblock %}
 {% block content %}
-<header class="masthead">
-  <div class="masthead-row">
-    <h1 class="display">{{ site_title }}<span class="cursor" aria-hidden="true"></span></h1>
-    <button class="theme-toggle mono" type="button" aria-label="Switch light and dark">~</button>
+<div class="desk-grid">
+  <div class="desk-icons" aria-label="Desktop shortcuts">
+    <a class="desk-icon" href="#recipes">{{ icon("folder", 48) }}<span>Recipes</span></a>
+    <a class="desk-icon" href="#news">{{ icon("notepad", 48) }}<span>news.txt</span></a>
+    <a class="desk-icon" href="{{ url_for('views.surprise') }}">{{ icon("dice", 48) }}<span>Surprise me</span></a>
+    <a class="desk-icon" href="{{ url_for('views.terms') }}">{{ icon("doc", 48) }}<span>Terms</span></a>
   </div>
-  <nav class="mono navline">
-    <span>{{ site_tagline }}</span><i>•</i>
-    <a href="#recipes">all recipes</a><i>•</i>
-    <a href="{{ url_for('views.surprise') }}">surprise me</a><i>•</i>
-    <span>{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span>
-  </nav>
-</header>
 
-<section class="welcome">
-  <p class="hand">Welcome!</p>
-  <p class="lede">Recipes I cook at home and want to make again.
-    You can tick off ingredients as you go and change how many it serves. Cook mode keeps your screen on while you cook.</p>
-</section>
+  {% call window("Welcome", "cookbook", id="welcome", cls="span-7", heading="p") %}
+  <div class="welcome">
+    <div class="welcome-mark">{{ icon("cookbook", 72) }}</div>
+    <div>
+      <h1>Welcome to <b>{{ site_title }}</b></h1>
+      <p class="lede">Recipes I love, and want to share with you.</p>
+      <p class="help">Tick off ingredients as you go, change how many it serves, and turn on cook mode to keep your screen awake. Find anything from the Start menu.</p>
+      <div class="btn-row">
+        <a class="btn default" href="#recipes">{{ icon("folder", 16) }}Open recipes</a>
+        <a class="btn" href="{{ url_for('views.surprise') }}">{{ icon("dice", 16) }}Surprise me</a>
+        <button class="btn" type="button" data-open-start>{{ icon("find", 16) }}Find...</button>
+      </div>
+    </div>
+  </div>
+  {% endcall %}
 
-{% if recipes %}
-<div class="toolbar" id="recipes">
-  <label class="search mono">
-    <span aria-hidden="true">/</span>
-    <input type="search" id="q" placeholder="search recipes, ingredients…" autocomplete="off" aria-label="Search recipes">
-  </label>
-  <div class="chips mono" role="group" aria-label="Filter by course">
-    <button type="button" class="chip on" data-course="">all</button>
+  {% call window("news.txt - Notepad", "notepad", id="news", cls="span-5") %}
+  <div class="pane notepad">
+    <ul>
+      {% for t in ticker[:6] %}
+      <li>{% if t.url %}<a href="{{ t.url }}" rel="noopener" target="_blank">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if ticker[0].url %}<p class="from">Food headlines from BBC News. They open on the BBC.</p>{% endif %}
+  </div>
+  {% endcall %}
+
+  {% call window("Recipes", "folder", id="recipes", cls="span-12") %}
+  <div class="address">
+    <span>Address</span>
+    <span class="field">{{ icon("folder", 16) }}<span class="addr-crumb">C:\{{ site_title|replace(" ", "") }}\Recipes</span></span>
+  </div>
+  {% if used %}
+  <div class="tabs" role="group" aria-label="Filter by course">
+    <button type="button" class="tab chip on" data-course="" aria-pressed="true">All</button>
     {% for c in used %}
-      <button type="button" class="chip" data-course="{{ c }}"><b class="dot c-{{ course_style[c][0] }}"></b>{{ c|lower }}</button>
+    <button type="button" class="tab chip" data-course="{{ c }}" aria-pressed="false"><b class="dot c-{{ course_style[c][0] }}"></b>{{ c }}</button>
     {% endfor %}
   </div>
-</div>
-{% endif %}
-
-<div class="shelf" id="shelf">
-  {% for r in recipes %}
-  <a class="cover c-{{ r.colour }}{{ ' has-photo' if r.cover }}" href="{{ url_for('views.recipe', slug=r.slug) }}"
-     data-course="{{ r.course }}" data-search="{{ (r.title ~ ' ' ~ r.course ~ ' ' ~ r.cuisine ~ ' ' ~ r.ingredients)|lower }}">
-    <span class="cover-title">{{ r.title }}</span>
-    <span class="cover-issue mono">No. {{ r.number }}{% if r.total %} · {{ r.total }}{% endif %}</span>
-    {% if r.cover %}
-      <span class="polaroid"><img src="{{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy"></span>
-    {% endif %}
-    {{ doodle(r.doodle) }}
-  </a>
-  {% endfor %}
-  {% for _ in range(placeholders) %}
-  <div class="cover c-soon" aria-hidden="true">
-    <span class="cover-title">Coming Soon</span>
-    <span class="cover-issue mono">No. XXX</span>
-  </div>
-  {% endfor %}
-</div>
-<p class="empty mono" id="none" hidden>Maybe try a different kitchen.</p>
-
-{% if latest %}
-<section class="latest">
-  <div class="sect-head"><h2 class="mono"># recently added</h2><span class="mono muted">~/latest</span></div>
-  <ul class="ledger">
-    {% for r in latest %}
-    <li><a href="{{ url_for('views.recipe', slug=r.slug) }}">{{ r.title }}</a>
-      <span class="mono muted tag">[{{ r.course|lower }}]</span>
-      <span class="hand date">{{ r.added }}</span></li>
+  {% endif %}
+  <div class="field icons" id="shelf">
+    {% for r in recipes %}
+    <a class="ico" href="{{ url_for('views.recipe', slug=r.slug) }}" data-course="{{ r.course }}">
+      {% if r.cover %}<img class="ico-thumb" src="{{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy">
+      {% else %}{{ icon("folder", 56) }}{% endif %}
+      <span class="ico-label">{{ r.title }}</span>
+    </a>
     {% endfor %}
-  </ul>
-</section>
-{% endif %}
+    {% for _ in range(placeholders) %}
+    <span class="ico ghost" aria-hidden="true">{{ icon("folder-empty", 56) }}<span class="ico-label">Coming soon</span></span>
+    {% endfor %}
+  </div>
+  <p class="empty" id="none" hidden>Nothing in that course yet. Maybe try a different kitchen.</p>
+  <div class="status-bar">
+    <span id="count">{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span>
+    <span>{% if not recipes %}The first recipes are being written.{% else %}Open a folder to start cooking.{% endif %}</span>
+  </div>
+  {% endcall %}
+
+  {% if latest %}
+  {% call window("Recently added", "doc", id="latest", cls="span-12") %}
+  <div class="field">
+    <table class="details">
+      <thead><tr><th scope="col">Name</th><th scope="col" class="hide-sm">Course</th><th scope="col" class="right">Added</th></tr></thead>
+      <tbody>
+        {% for r in latest %}
+        <tr>
+          <td><a class="name" href="{{ url_for('views.recipe', slug=r.slug) }}">{{ icon("doc", 16) }}{{ r.title }}</a></td>
+          <td class="hide-sm">{{ r.course }}</td>
+          <td class="right">{{ r.added }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endcall %}
+  {% endif %}
+</div>
 {% endblock %}

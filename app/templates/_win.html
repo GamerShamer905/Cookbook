@@ -1,0 +1,20 @@
+{# A Windows 98 window. `heading` sets the title's tag (h1 for a page's main window). #}
+{% macro window(title, icon_name="doc", id="", cls="", close=None, heading="h2", tag="section") -%}
+{%- set tid = (id or title|lower|replace(" ", "-")|replace(".", "-")) ~ "-title" -%}
+<{{ tag }} class="win {{ cls }}"{% if id %} id="{{ id }}"{% endif %} aria-labelledby="{{ tid }}">
+  <div class="title-bar">
+    {{ icon(icon_name, 16) }}
+    <{{ heading }} class="title-text" id="{{ tid }}">{{ title }}</{{ heading }}>
+    <span class="title-btns">
+      <button type="button" class="tb" data-win="min" aria-label="Minimise {{ title }}" aria-expanded="true">{{ icon("g-min", 8) }}</button>
+      <button type="button" class="tb" data-win="max" aria-label="Maximise {{ title }}" aria-pressed="false">{{ icon("g-max", 9) }}</button>
+      {%- if close %}
+      <a class="tb" href="{{ close }}" aria-label="Close {{ title }}">{{ icon("g-close", 8) }}</a>
+      {%- else %}
+      <span class="tb tb-off" aria-hidden="true">{{ icon("g-close", 8) }}</span>
+      {%- endif %}
+    </span>
+  </div>
+  <div class="win-body">{{ caller() }}</div>
+</{{ tag }}>
+{%- endmacro %}

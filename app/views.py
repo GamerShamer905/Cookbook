@@ -20,10 +20,19 @@ COURSE_STYLE = {  # card colour and the doodle drawn on it
     "Drinks": ("blue", "mug"),
     "More": ("slate", "spoon"),
 }
-def ticker() -> list[str]:
-    """BBC headlines for the ticker, or "no news". Repeated so the strip fills a wide screen."""
-    items = news.headlines(current_app.config["NEWS_URL"]) or ["no news"]
-    return items * -(-8 // len(items))
+
+def ticker() -> list[dict]:
+    """BBC headlines for the taskbar and news.txt: [{"title", "url"}], or one "no news" item."""
+    return news.headlines(current_app.config["NEWS_URL"]) or [{"title": "no news", "url": ""}]
+
+
+def menu_recipes() -> list[dict]:
+    """Every recipe, for the Start menu's Find box. Empty while the site is locked to this visitor."""
+    if not security.is_unlocked():
+        return []
+    return [{"title": r["title"], "slug": r["slug"], "course": r["course"],
+             "search": " ".join([r["title"], r["course"], r["cuisine"], r["ingredients"]]).lower()}
+            for r in db.all_recipes()]
 
 
 def decorate(r: dict) -> dict:
@@ -49,7 +58,8 @@ def links_map(recipes) -> dict:
 def site():
     return {"site_title": current_app.config["SITE_TITLE"],
             "site_tagline": current_app.config["SITE_TAGLINE"],
-            "ticker": ticker(), "courses": db.COURSES, "course_style": COURSE_STYLE,
+            "ticker": ticker(), "menu_recipes": menu_recipes(),
+            "courses": db.COURSES, "course_style": COURSE_STYLE,
             "locked": bool(current_app.config["SITE_PASSWORD"]) or security.is_private()}
 
 
@@ -58,7 +68,7 @@ def index():
     recipes = [decorate(r) for r in db.all_recipes()]
     used = [c for c in db.COURSES if any(r["course"] == c for r in recipes)]
     latest = sorted(recipes, key=lambda r: r["created_at"], reverse=True)[:6]
-    placeholders = 4 if not recipes else -len(recipes) % 4  # grey "coming soon" covers fill the row
+    placeholders = 3 if not recipes else 0  # empty "coming soon" folders while there are no recipes
     return render_template("index.html", recipes=recipes, used=used, latest=latest,
                            placeholders=placeholders)
 

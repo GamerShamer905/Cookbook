@@ -1,18 +1,16 @@
 {% extends "base.html" %}
-{% from "_doodles.html" import doodle %}
+{% from "_win.html" import window %}
 {% block title %}{{ code }} · {{ site_title }}{% endblock %}
-{% block main_class %}wrap narrow{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block task_icon %}{{ icon("error", 16) }}{% endblock %}
+{% block task %}Error {{ code }}{% endblock %}
 {% block content %}
-<section class="door">
-  <div class="cover c-slate door-cover" aria-hidden="true">
-    <span class="cover-title">Oops.</span>
-    <span class="cover-issue mono">error {{ code }}</span>
-    {{ doodle('spoon') }}
+{% call window(site_title, "error", id="error", cls="dialog", close=url_for('views.index')) %}
+  {{ icon("error", 40, cls="big") }}
+  <div>
+    <h1>Error {{ code }}</h1>
+    <p class="msg">{{ message }}</p>
+    <div class="btn-row end"><a class="btn default" href="{{ url_for('views.index') }}">OK</a></div>
   </div>
-  <div class="door-form">
-    <h1 class="display">{{ code }}</h1>
-    <p class="lede">{{ message }}</p>
-    <p class="mono"><a href="{{ url_for('views.index') }}">← back to {{ site_title|lower }}</a></p>
-  </div>
-</section>
+{% endcall %}
 {% endblock %}

@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T10:58:43+00:00",
+  "title": "Design System: The Cookbook",
+  "extensions": {
+    "colorMeta": {
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desktop Teal",
+        "dark": "#0d2a2c"
+      },
+      "face": {
+        "role": "neutral",
+        "displayName": "Button Face",
+        "dark": "#3a3b42",
+        "tonalRamp": [
+          "#0a0a0a",
+          "#22232a",
+          "#3a3b42",
+          "#808080",
+          "#c0c0c0",
+          "#dfdfdf",
+          "#ffffff"
+        ]
+      },
+      "bevel-hi": {
+        "role": "neutral",
+        "displayName": "Bevel Highlight",
+        "dark": "#6e7080"
+      },
+      "bevel-lite": {
+        "role": "neutral",
+        "displayName": "Bevel Light",
+        "dark": "#54565f"
+      },
+      "bevel-shade": {
+        "role": "neutral",
+        "displayName": "Bevel Shadow",
+        "dark": "#22232a"
+      },
+      "bevel-dark": {
+        "role": "neutral",
+        "displayName": "Bevel Dark",
+        "dark": "#050507"
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field White",
+        "dark": "#1c1d22"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "dark": "#eceef3"
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "dark": "#d4d7e0"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "dark": "#b4b8c4"
+      },
+      "done": {
+        "role": "neutral",
+        "displayName": "Done Grey",
+        "dark": "#9a9ea8"
+      },
+      "title-navy": {
+        "role": "primary",
+        "displayName": "Title Navy"
+      },
+      "title-blue": {
+        "role": "primary",
+        "displayName": "Title Blue"
+      },
+      "select": {
+        "role": "primary",
+        "displayName": "Selection Navy"
+      },
+      "tip": {
+        "role": "secondary",
+        "displayName": "Tooltip Yellow",
+        "dark": "#3b3820"
+      },
+      "tip-ink": {
+        "role": "secondary",
+        "displayName": "Tooltip Ink",
+        "dark": "#f4efcf"
+      },
+      "folder": {
+        "role": "secondary",
+        "displayName": "Folder Yellow"
+      },
+      "link": {
+        "role": "primary",
+        "displayName": "Link Blue",
+        "dark": "#8fb8ff"
+      },
+      "visited": {
+        "role": "primary",
+        "displayName": "Visited Purple",
+        "dark": "#c9a6ff"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent",
+        "dark": "#6fb0ff"
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Error Red",
+        "dark": "#ff8a80"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Recipe title; Welcome heading at clamp(30px, 4vw, 44px)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Dialog headings (26px) and document titles (28px)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads such as Ingredients and Method."
+      },
+      "window-title": {
+        "displayName": "Window title",
+        "purpose": "Title bars only."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The welcome line."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Recipe intro, ingredients, method; 22px in cook mode."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, tabs, menus, status bars, form labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "raised",
+        "value": "inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite)",
+        "purpose": "Windows, buttons, title-bar buttons, table headers, step numbers."
+      },
+      {
+        "name": "sunken",
+        "value": "inset -1px -1px var(--hi), inset 1px 1px var(--shade), inset -2px -2px var(--lite), inset 2px 2px var(--dark)",
+        "purpose": "Fields, panes, photo frames, find results."
+      },
+      {
+        "name": "pressed",
+        "value": "inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade)",
+        "purpose": "Active buttons, status cells, tray, done steps."
+      },
+      {
+        "name": "window-drop",
+        "value": "3px 4px 10px rgba(0, 0, 0, 0.28)",
+        "purpose": "Windows only, on top of raised. Start menu uses 3px 4px 12px at 0.35."
+      },
+      {
+        "name": "etched",
+        "value": "inset 1px 1px var(--shade), inset -1px -1px var(--hi), inset 2px 2px var(--hi), inset -2px -2px var(--shade)",
+        "purpose": "Group boxes."
+      }
+    ],
+    "motion": [
+      {
+        "name": "start-unroll",
+        "value": "0.26s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Start menu clip reveal upward; off under reduced motion."
+      },
+      {
+        "name": "ticker-crawl",
+        "value": "80s linear infinite",
+        "purpose": "Taskbar headline marquee; pauses on hover/focus; off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tablet",
+        "value": "1000px"
+      },
+      {
+        "name": "phone",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Window",
+      "kind": "card",
+      "refersTo": "window",
+      "description": "Every page and panel: bevelled frame, gradient title bar, min/max/close.",
+      "html": "<section class=\"ds-win\"><div class=\"ds-title\"><span class=\"ds-title-text\">Recipes</span><span class=\"ds-tbs\"><button class=\"ds-tb\" aria-label=\"Minimise\"><svg width=\"8\" height=\"7\" viewBox=\"0 0 8 7\" shape-rendering=\"crispEdges\"><rect x=\"1\" y=\"5\" width=\"6\" height=\"2\" fill=\"currentColor\"/></svg></button><button class=\"ds-tb\" aria-label=\"Maximise\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 9 9\" shape-rendering=\"crispEdges\"><path d=\"M0 0h9v2H0zM0 2h1v7H0zM8 2h1v7H8zM1 8h7v1H1z\" fill=\"currentColor\"/></svg></button><button class=\"ds-tb\" aria-label=\"Close\"><svg width=\"8\" height=\"7\" viewBox=\"0 0 8 7\" shape-rendering=\"crispEdges\"><path d=\"M0 0h2v1H0zM6 0h2v1H6zM1 1h2v1H1zM5 1h2v1H5zM2 2h4v1H2zM3 3h2v1H3zM2 4h4v1H2zM1 5h2v1H1zM5 5h2v1H5zM0 6h2v1H0zM6 6h2v1H6z\" fill=\"currentColor\"/></svg></button></span></div><div class=\"ds-win-body\">3 recipes</div></section>",
+      "css": ".ds-win { background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite), 3px 4px 10px rgba(0,0,0,0.28); padding: 3px; font-family: \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-title { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 3px 0 5px; background: linear-gradient(90deg, var(--title-a, #000080), var(--title-b, #1084d0)); color: #fff; } .ds-title-text { flex: 1; font: 700 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; letter-spacing: 0.02em; } .ds-tbs { display: flex; gap: 2px; } .ds-tb { display: grid; place-items: center; width: 20px; height: 18px; padding: 0; border: 0; background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 700 11px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; cursor: pointer; } .ds-tb:active { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); } .ds-win-body { padding: 12px; }"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Raised square button; pressed when active.",
+      "html": "<button class=\"ds-btn\">Surprise me</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; min-width: 84px; padding: 4px 14px; border: 0; background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 400 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; cursor: pointer; } .ds-btn:active { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); } .ds-btn:focus-visible { outline: 1px dotted var(--ink, #000); outline-offset: -5px; }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The dialog's main action, with a 1px dark ring.",
+      "html": "<button class=\"ds-btn-default\">OK</button>",
+      "css": ".ds-btn-default { min-height: 30px; min-width: 84px; padding: 4px 14px; border: 0; background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: 0 0 0 1px var(--dark, #0a0a0a), inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 400 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; cursor: pointer; } .ds-btn-default:active { box-shadow: 0 0 0 1px var(--dark, #0a0a0a), inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); } .ds-btn-default:focus-visible { outline: 1px dotted var(--ink, #000); outline-offset: -5px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Sunken white field.",
+      "html": "<input class=\"ds-field\" type=\"search\" placeholder=\"lemon, curry, eggs\">",
+      "css": ".ds-field { background: var(--field, #fff); color: var(--ink, #000); border: 0; border-radius: 0; box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--shade), inset -2px -2px var(--lite), inset 2px 2px var(--dark); padding: 6px 8px; min-height: 30px; font: 400 16px \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-field:focus-visible { outline: 1px dotted var(--ink, #000); outline-offset: -5px; }"
+    },
+    {
+      "name": "Course Tabs",
+      "kind": "chip",
+      "description": "Explorer course filter; the selected tab rises and joins the pane.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-on\">All</button><button class=\"ds-tab\"><b class=\"ds-dot\" style=\"background:#e0603a\"></b>Mains</button></div>",
+      "css": ".ds-tabs { display: flex; padding-left: 4px; } .ds-tab { border: 0; background: var(--face, #c0c0c0); color: var(--ink, #000); padding: 5px 12px 4px; margin-top: 3px; font: 400 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; display: inline-flex; align-items: center; gap: 6px; box-shadow: inset 1px 1px var(--hi, #fff), inset -1px 0 var(--dark, #0a0a0a), inset -2px 0 var(--shade, #808080), inset 2px 2px var(--lite, #dfdfdf); cursor: pointer; } .ds-tab.ds-on { margin-top: 0; padding-bottom: 7px; } .ds-tab:focus-visible { outline: 1px dotted var(--ink, #000); outline-offset: -4px; } .ds-dot { width: 8px; height: 8px; box-shadow: inset 0 0 0 1px #0a0a0a; }"
+    },
+    {
+      "name": "Start Menu Item",
+      "kind": "nav",
+      "refersTo": "menu-item-hover",
+      "description": "Start menu row; navy fill on hover and focus.",
+      "html": "<ul class=\"ds-menu\"><li><a href=\"#\">Recipes</a></li><li><a href=\"#\">Surprise me</a></li><li class=\"ds-sep\"></li><li><a href=\"#\">Switch to chef...</a></li></ul>",
+      "css": ".ds-menu { list-style: none; margin: 0; padding: 3px; width: 260px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); } .ds-menu a { display: block; padding: 7px 12px; color: var(--ink, #000); text-decoration: none; font: 400 17px/1.1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-menu a:hover, .ds-menu a:focus-visible { background: var(--select, #000080); color: var(--select-ink, #fff); outline: none; } .ds-sep { height: 2px; margin: 4px; box-shadow: inset 0 1px var(--shade, #808080), inset 0 -1px var(--hi, #fff); }"
+    },
+    {
+      "name": "Note Pane",
+      "kind": "card",
+      "refersTo": "note-pane",
+      "description": "Tooltip-yellow tip box with a 1px dark edge.",
+      "html": "<aside class=\"ds-tip\"><h2>Tip</h2><p>Rest the dough for ten minutes before rolling.</p></aside>",
+      "css": ".ds-tip { padding: 14px 16px; background: var(--tip, #ffffe1); color: var(--tip-ink, #000); box-shadow: 0 0 0 1px var(--dark, #0a0a0a); } .ds-tip h2 { margin: 0 0 6px; font: 700 18px/1.2 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-tip p { margin: 0; font: 400 17px/1.55 \"Atkinson Hyperlegible\", Verdana, sans-serif; }"
+    },
+    {
+      "name": "Method Step",
+      "kind": "custom",
+      "description": "Tap-to-finish step with a raised number; pressed and struck when done.",
+      "html": "<ol class=\"ds-steps\"><li class=\"ds-step ds-done\"><span class=\"ds-num\">1</span><p>Heat the oven to 200C.</p></li><li class=\"ds-step\"><span class=\"ds-num\">2</span><p>Rub the butter into the flour.</p></li></ol>",
+      "css": ".ds-steps { list-style: none; margin: 0; padding: 6px 0; background: var(--field, #fff); box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--shade), inset -2px -2px var(--lite), inset 2px 2px var(--dark); } .ds-step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 12px; cursor: pointer; font: 400 18px/1.55 \"Atkinson Hyperlegible\", Verdana, sans-serif; } .ds-step:hover { background: color-mix(in srgb, #000080 10%, transparent); } .ds-step p { margin: 0; } .ds-num { display: grid; place-items: center; width: 30px; height: 30px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 700 16px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-done p { color: var(--done, #5c5c5c); text-decoration: line-through; text-decoration-thickness: 2px; } .ds-done .ds-num { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); color: var(--done, #5c5c5c); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Kitchen Desktop",
+    "overview": "Every page is a window on a teal Windows 98 desktop. Recipes are yellow folders, the Start button is a red pixel cookbook, and the taskbar carries a BBC headline marquee, a theme toggle, the cook/chef user and a clock. The chrome is grey, bevelled and square; the reading text inside it is plain and large, because people cook from these pages at arm's length.\n\nTwo typefaces split the work: a pixel face for everything that is the computer (titles, menus, buttons, labels) and a hyperlegible sans for everything that is the recipe (intro, ingredients, method, tips). Night mode keeps the same windows and navy title bars on a dark teal desk with charcoal faces.",
+    "keyCharacteristics": [
+      "Teal desk, grey bevelled windows, navy-to-blue title bars with min/max/close.",
+      "Four-colour two-pixel bevels for every raised, sunken and pressed surface.",
+      "No rounded corners anywhere except radio buttons.",
+      "Pixel-art icons drawn as text grids and rendered as crisp inline SVG.",
+      "Pixel type for chrome, Atkinson Hyperlegible for recipe text."
+    ],
+    "rules": [
+      {
+        "name": "The System Palette Rule",
+        "body": "New colour enters only as a Win98 role (face, field, selection, tooltip, folder). No brand gradients, no tinted cards.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Pixel type for anything you click or that names a window; Atkinson for anything you read while cooking. Never set ingredient or method text in the pixel face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Four-Line Bevel Rule",
+        "body": "A surface is raised, sunken or pressed, and says so with the four-colour bevel. Toggled-on buttons add the 2px grey-and-white checker fill.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put every new page inside a window from the window macro, on the teal desk.",
+      "Do use the raised, sunken and pressed bevels for every surface state.",
+      "Do draw new icons as text grids in app/icons.py with the existing palette.",
+      "Do keep recipe text in Atkinson Hyperlegible at 17px or larger.",
+      "Do keep motion to the Start menu unroll and the ticker crawl, both off under reduced motion."
+    ],
+    "donts": [
+      "Don't round corners (radios aside) or add soft shadows beyond the window drop; depth is the bevel.",
+      "Don't use an icon font or emoji for icons.",
+      "Don't set long reading text in the pixel face.",
+      "Don't add colours outside the Win98 roles."
+    ]
+  }
+}

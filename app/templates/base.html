@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ site_title }}{% endblock %}</title>
-  <meta name="description" content="{% block description %}{{ site_tagline }}.{% endblock %}">
+  <meta name="description" content="{% block description %}Recipes I love, and want to share with you.{% endblock %}">
   <meta name="color-scheme" content="light dark">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍳</text></svg>">
-  <link rel="preload" href="{{ url_for('static', filename='fonts/Newsreader-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="{{ url_for('static', filename='fonts/JetBrainsMono-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ url_for('static', filename='fonts/pixelify-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/atkinson-hyperlegible-400-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
@@ -17,23 +17,74 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip" href="#main">Skip to content</a>
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      {% for _ in range(2) %}<span>{% for t in ticker %}{{ t }}<i>•</i>{% endfor %}</span>{% endfor %}
-    </div>
-  </div>
-  {% block top %}{% endblock %}
-  <main id="main" class="{% block main_class %}wrap{% endblock %}">
+  <main id="main" class="desktop {% block main_class %}{% endblock %}">
     {% with messages = get_flashed_messages() %}{% if messages %}
-      <ul class="flash">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
+      <ul class="flash" role="status">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
     {% endif %}{% endwith %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="foot wrap">
-    <div class="stars" aria-hidden="true">* * *</div>
-    <p class="mono">{{ site_title|lower }} <i>•</i> <a href="{{ url_for('views.terms') }}">terms & credits</a> <i>•</i>
-      {% if is_admin() %}<a href="{{ url_for('admin.home') }}">admin</a>
-      {% else %}<a href="{{ url_for('admin.login') }}" rel="nofollow">chef's door</a>{% endif %}</p>
-  </footer>
+
+  <nav class="taskbar" aria-label="Taskbar">
+    <details class="start" id="start">
+      <summary aria-label="Start menu">{{ icon("cookbook", 26) }}<span>Start</span></summary>
+      <div class="start-menu">
+        <div class="start-banner" aria-hidden="true"><span>The <b>Cookbook</b></span></div>
+        <div class="start-body">
+          {% if menu_recipes %}
+          <form class="find" role="search" action="{{ url_for('views.index') }}" id="find-form">
+            <label for="find"><u>F</u>ind a recipe or ingredient:</label>
+            <div class="field-row">{{ icon("find", 18) }}<input type="search" id="find" name="q" autocomplete="off" placeholder="lemon, curry, eggs"></div>
+          </form>
+          <ul class="find-results" id="find-results" hidden>
+            {% for m in menu_recipes %}
+            <li data-search="{{ m.search }}" hidden><a href="{{ url_for('views.recipe', slug=m.slug) }}">{{ icon("doc", 16) }}<span>{{ m.title }}</span><small>{{ m.course }}</small></a></li>
+            {% endfor %}
+            <li class="none" hidden>Maybe try a different kitchen.</li>
+          </ul>
+          {% endif %}
+          <ul class="start-items">
+            <li><a href="{{ url_for('views.index') }}#recipes">{{ icon("folder", 28) }}<span><u>R</u>ecipes</span></a></li>
+            {% set used = [] %}{% for m in menu_recipes %}{% if m.course not in used %}{% set _ = used.append(m.course) %}{% endif %}{% endfor %}
+            {% for c in courses if c in used %}
+            <li><a class="course-link" href="{{ url_for('views.index', course=c) }}#recipes"><b class="dot c-{{ course_style[c][0] }}"></b><span>{{ c }}</span></a></li>
+            {% endfor %}
+            <li><a href="{{ url_for('views.surprise') }}">{{ icon("dice", 28) }}<span><u>S</u>urprise me</span></a></li>
+            <li><a href="{{ url_for('views.terms') }}">{{ icon("doc", 28) }}<span><u>T</u>erms &amp; credits</span></a></li>
+            <li class="sep" role="separator"></li>
+            {% if is_admin() %}
+            <li><a href="{{ url_for('admin.home') }}">{{ icon("chef", 28) }}<span><u>A</u>dmin</span></a></li>
+            <li><form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">{{ icon("cook", 28) }}<span>Log Off chef...</span></button></form></li>
+            {% else %}
+            <li><a href="{{ url_for('admin.login') }}" rel="nofollow">{{ icon("chef", 28) }}<span>Switch to <u>c</u>hef...</span></a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </details>
+
+    <span class="task" aria-hidden="true">{% block task_icon %}{{ icon("folder", 16) }}{% endblock %}<span>{% block task %}{{ site_title }}{% endblock %}</span></span>
+
+    <div class="news" aria-label="BBC Food headlines">
+      <div class="news-track">
+        {% for copy in range(2) %}
+        <ul{% if copy %} aria-hidden="true"{% endif %}>
+          {% for t in ticker %}
+          <li>{% if t.url %}<a href="{{ t.url }}" rel="noopener" target="_blank"{% if copy %} tabindex="-1"{% endif %}>{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}</li>
+          {% endfor %}
+        </ul>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="tray">
+      <button type="button" class="tray-btn theme-toggle" aria-label="Switch light and dark">{{ icon("contrast", 20) }}</button>
+      {% if is_admin() %}
+      <a class="tray-btn" href="{{ url_for('admin.home') }}" title="Signed in as chef">{{ icon("chef", 20) }}<span>chef</span></a>
+      {% else %}
+      <a class="tray-btn" href="{{ url_for('admin.login') }}" rel="nofollow" title="Switch user to chef">{{ icon("cook", 20) }}<span>cook</span></a>
+      {% endif %}
+      <span class="clock" id="clock" aria-hidden="true"></span>
+    </div>
+  </nav>
 </body>
 </html>

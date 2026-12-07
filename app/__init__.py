@@ -73,8 +73,9 @@ def create_app(test_config: dict | None = None) -> Flask:
 
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, api, db, security, views
+    from . import admin, api, db, icons, security, views
 
+    app.jinja_env.globals["icon"] = icons.icon
     db.init_app(app)
     security.init_app(app)
     app.register_blueprint(views.bp)

@@ -142,4 +142,4 @@ COOKBOOK_DATA=./data ADMIN_PASSWORD=pw API_TOKEN=tok .venv/bin/flask --app app r
 | `app/templates/` | The pages |
 | `app/static/` | CSS, JS and the self-hosted fonts |
 
-The fonts are Newsreader, JetBrains Mono and Caveat, all under the SIL Open Font License. The design takes cues from the Socratica Toolbox, Ellie Huxtable's and Jacky Zhao's sites, and recipe sites like RecipeTin Eats and Smitten Kitchen.
+The fonts are Pixelify Sans and Atkinson Hyperlegible, both under the SIL Open Font License. The look is a nod to Windows 98: a teal desktop, grey bevelled windows and a Start menu with a pixel cookbook for search. The pixel icons are drawn in `app/icons.py`.

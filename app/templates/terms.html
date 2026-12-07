@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% from "_win.html" import window %}
 {% block title %}Terms & credits · {{ site_title }}{% endblock %}
-{% block main_class %}wrap narrow terms{% endblock %}
+{% block main_class %}mid{% endblock %}
+{% block task_icon %}{{ icon("doc", 16) }}{% endblock %}
+{% block task %}terms.txt{% endblock %}
 {% block content %}
-<header class="masthead">
-  <h1 class="display">Terms & credits</h1>
-  <nav class="mono navline"><a href="{{ url_for('views.index') }}">← {{ site_title|lower }}</a></nav>
-</header>
+{% call window("terms.txt - Notepad", "notepad", id="terms", close=url_for('views.index')) %}
+<div class="pane doc">
+  <h1 class="doc-title">Terms &amp; credits</h1>
 
-<section>
-  <div class="sect-head"><h2 class="mono"># terms</h2></div>
+  <h2>Terms</h2>
   <p>This is a personal recipe site. Cook from it, print it and send people links to it.</p>
   <p>Some recipes are based on other people's. Each of those says who it came from, and they're all listed below.
     If one of them is yours and you'd like it changed or taken down,
@@ -16,31 +17,29 @@
   <p>The recipes are a guide. Check allergens and labels yourself, cook meat properly and use common sense.
     I can't be held responsible for what happens in your kitchen.</p>
   <p>The photos are mine unless a recipe says otherwise. Please ask before reusing them.</p>
-</section>
 
-<section>
-  <div class="sect-head"><h2 class="mono"># privacy</h2></div>
-  <p>No ads, no analytics, no tracking. The only cookie is the one that keeps the cook signed in
+  <h2>Privacy</h2>
+  <p>No ads, no analytics, no tracking. The only cookie is the one that keeps the chef signed in
     (or remembers the code, if the site is locked). Your light or dark mode choice is saved in your own browser.
     Cloudflare sits in front of the site and sees visits the way any web host does.</p>
-</section>
 
-<section>
-  <div class="sect-head"><h2 class="mono"># credits</h2></div>
+  <h2>Credits</h2>
   {% if credited %}
-  <ul class="ledger">
-    {% for r in credited %}
-    <li><a href="{{ url_for('views.recipe', slug=r.slug) }}">{{ r.title }}</a>
-      <span class="muted">{{ r.credit }}</span></li>
-    {% endfor %}
-  </ul>
+  <table class="details">
+    <thead><tr><th scope="col">Recipe</th><th scope="col">Credit</th></tr></thead>
+    <tbody>
+      {% for r in credited %}
+      <tr><td><a class="name" href="{{ url_for('views.recipe', slug=r.slug) }}">{{ icon("doc", 16) }}{{ r.title }}</a></td><td>{{ r.credit }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
   {% else %}
   <p class="muted">No recipes from other people yet.</p>
   {% endif %}
-  <p>Headlines in the bar at the top come from <a href="{{ news_url }}" rel="noopener">BBC News</a>; they belong to the BBC.</p>
-  <p>Fonts: Newsreader by Production Type, JetBrains Mono by JetBrains and Caveat by Impallari Type,
-    all under the SIL Open Font License.</p>
-  <p>Built with Flask, SQLite, Pillow and gunicorn. The look borrows from the Socratica Toolbox,
-    Ellie Huxtable's and Jacky Zhao's sites, RecipeTin Eats and Smitten Kitchen.</p>
-</section>
+  <p>Headlines in the taskbar come from <a href="{{ news_url }}" rel="noopener">BBC News</a>; they belong to the BBC.</p>
+  <p>Fonts: Pixelify Sans by Stefie Justprince and Atkinson Hyperlegible by the Braille Institute,
+    both under the SIL Open Font License.</p>
+  <p>Built with Flask, SQLite, Pillow and gunicorn. The look is a nod to Windows 98; it isn't affiliated with Microsoft.</p>
+</div>
+{% endcall %}
 {% endblock %}

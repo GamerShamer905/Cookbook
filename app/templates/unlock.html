@@ -1,30 +1,33 @@
 {% extends "base.html" %}
-{% from "_doodles.html" import doodle %}
-{% block title %}Locked · {{ site_title }}{% endblock %}
-{% block main_class %}wrap narrow{% endblock %}
+{% from "_win.html" import window %}
+{% block title %}{{ 'Not open yet' if private else 'Locked' }} · {{ site_title }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block task_icon %}{{ icon("info" if private else "key", 16) }}{% endblock %}
+{% block task %}{{ 'Not open yet' if private else 'Enter Password' }}{% endblock %}
 {% block content %}
-<section class="door">
-  <div class="cover c-ochre door-cover" aria-hidden="true">
-    <span class="cover-title">{{ site_title }}</span>
-    <span class="cover-issue mono">locked</span>
-    {{ doodle('egg') }}
+{% if private %}
+{% call window(site_title, "info", id="private", cls="dialog") %}
+  {{ icon("info", 40, cls="big") }}
+  <div>
+    <h1>Not open yet</h1>
+    <p class="msg">The recipes are still being written. Come back soon.</p>
+    <div class="btn-row end"><a class="btn" href="{{ url_for('admin.login') }}" rel="nofollow">{{ icon("chef", 16) }}Chef's door</a></div>
   </div>
-  {% if private %}
-  <div class="door-form">
-    <h1 class="display">Not open yet</h1>
-    <p class="hand">the recipes are still being written. come back soon</p>
+{% endcall %}
+{% else %}
+{% call window("Enter Password", "key", id="lock", cls="dialog") %}
+  {{ icon("key", 40, cls="big") }}
+  <div>
+    <h1>Locked</h1>
+    <p class="msg">Enter the code to see the recipes.</p>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="row"><span>Code:</span><input type="password" name="code" autocomplete="current-password" autofocus required></label>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <div class="btn-row end"><button class="btn default" type="submit">OK</button></div>
+    </form>
   </div>
-  {% else %}
-  <form method="post" class="door-form">
-    <h1 class="display">Locked</h1>
-    <p class="hand">enter the code to see the recipes</p>
-    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <input type="hidden" name="next" value="{{ next }}">
-    <label class="field mono"><span>code</span>
-      <input type="password" name="code" autocomplete="current-password" autofocus required></label>
-    {% if error %}<p class="error mono">{{ error }}</p>{% endif %}
-    <button class="btn mono" type="submit">let me in →</button>
-  </form>
-  {% endif %}
-</section>
+{% endcall %}
+{% endif %}
 {% endblock %}

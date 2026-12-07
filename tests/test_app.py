@@ -119,7 +119,7 @@ def test_minutes():
 
 def test_empty_front_page(client):
     html = client.get("/").get_data(as_text=True)
-    assert "Coming Soon" in html and "0 recipes" in html
+    assert "Coming soon" in html and "0 recipes" in html
 
 
 def test_api_needs_token(client):
@@ -259,10 +259,13 @@ def test_https_behind_proxy_secure_cookie(client):
 
 def test_ticker_headlines_or_no_news(client):
     assert "no news" in client.get("/").get_data(as_text=True)
-    page = ('<h2 data-testid="card-headline" class="x">Baker revives lost loaf</h2>'
-            '<h2 data-testid="card-headline">MasterChef progress &#x27;incredible&#x27;</h2>'
+    page = ('<a href="/news/articles/abc"><h2 data-testid="card-headline" class="x">Baker revives lost loaf</h2></a>'
+            '<a href="https://evil.example/x"><h2 data-testid="card-headline">MasterChef progress &#x27;incredible&#x27;</h2></a>'
             '<h2 data-testid="card-headline">Baker revives lost loaf</h2>')
-    assert news.parse(page) == ["Baker revives lost loaf", "MasterChef progress 'incredible'"]
+    assert news.parse(page) == [
+        {"title": "Baker revives lost loaf", "url": "https://www.bbc.co.uk/news/articles/abc"},
+        {"title": "MasterChef progress 'incredible'", "url": ""},
+    ]
 
 
 def login(client):
@@ -273,9 +276,9 @@ def login(client):
 def test_private_switch(client, app):
     assert api_post(client).status_code in (200, 201)
     login(client)
-    assert "site: <b>public</b>" in client.get("/admin/").get_data(as_text=True)
+    assert "The site is <b>public</b>" in client.get("/admin/").get_data(as_text=True)
     client.post("/admin/visibility", data={"private": "1", "csrf": csrf(client, "/admin/")})
-    assert "site: <b>private</b>" in client.get("/admin/").get_data(as_text=True)
+    assert "The site is <b>private</b>" in client.get("/admin/").get_data(as_text=True)
     assert client.get("/").status_code == 200  # the admin still sees everything
 
     visitor = app.test_client()
@@ -295,4 +298,14 @@ def test_credit_field_and_terms_page(client):
     assert "credit → Adapted from Nigella Lawson" in client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
     html = client.get("/terms").get_data(as_text=True)
     assert "Lemon Drizzle Cake" in html and "Adapted from Nigella Lawson" in html
-    assert "terms & credits" in client.get("/").get_data(as_text=True)
+    assert "<u>T</u>erms &amp; credits" in client.get("/").get_data(as_text=True)
+
+
+def test_start_menu_and_user_switch(client, app):
+    assert api_post(client).status_code in (200, 201)
+    html = app.test_client().get("/").get_data(as_text=True)
+    assert 'id="find"' in html and 'data-search="lemon drizzle cake' in html
+    assert ">cook</span>" in html and "Switch to <u>c</u>hef" in html
+    login(client)
+    html = client.get("/").get_data(as_text=True)
+    assert ">chef</span>" in html and "Log Off chef" in html
