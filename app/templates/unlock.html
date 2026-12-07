@@ -6,7 +6,7 @@
 {% block task %}{{ 'Not open yet' if private else 'Enter Password' }}{% endblock %}
 {% block content %}
 {% if private %}
-{% call window(site_title, "info", id="private", cls="dialog") %}
+{% call window(site_title, "info", id="private", cls="dialog", heading="p") %}
   {{ icon("info", 40, cls="big") }}
   <div>
     <h1>Not open yet</h1>
@@ -15,7 +15,7 @@
   </div>
 {% endcall %}
 {% else %}
-{% call window("Enter Password", "key", id="lock", cls="dialog") %}
+{% call window("Enter Password", "key", id="lock", cls="dialog", heading="p") %}
   {{ icon("key", 40, cls="big") }}
   <div>
     <h1>Locked</h1>

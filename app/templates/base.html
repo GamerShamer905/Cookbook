@@ -30,18 +30,6 @@
       <div class="start-menu">
         <div class="start-banner" aria-hidden="true"><span>The <b>Cookbook</b></span></div>
         <div class="start-body">
-          {% if menu_recipes %}
-          <form class="find" role="search" action="{{ url_for('views.index') }}" id="find-form">
-            <label for="find"><u>F</u>ind a recipe or ingredient:</label>
-            <div class="field-row">{{ icon("find", 18) }}<input type="search" id="find" name="q" autocomplete="off" placeholder="lemon, curry, eggs"></div>
-          </form>
-          <ul class="find-results" id="find-results" hidden>
-            {% for m in menu_recipes %}
-            <li data-search="{{ m.search }}" hidden><a href="{{ url_for('views.recipe', slug=m.slug) }}">{{ icon("doc", 16) }}<span>{{ m.title }}</span><small>{{ m.course }}</small></a></li>
-            {% endfor %}
-            <li class="none" hidden>Maybe try a different kitchen.</li>
-          </ul>
-          {% endif %}
           <ul class="start-items">
             <li><a href="{{ url_for('views.index') }}#recipes">{{ icon("folder", 28) }}<span><u>R</u>ecipes</span></a></li>
             {% set used = [] %}{% for m in menu_recipes %}{% if m.course not in used %}{% set _ = used.append(m.course) %}{% endif %}{% endfor %}
@@ -58,6 +46,20 @@
             <li><a href="{{ url_for('admin.login') }}" rel="nofollow">{{ icon("chef", 28) }}<span>Switch to <u>c</u>hef...</span></a></li>
             {% endif %}
           </ul>
+          {% if menu_recipes %}
+          <ul class="find-results" id="find-results" hidden>
+            {% for m in menu_recipes %}
+            <li data-search="{{ m.search }}" hidden><a href="{{ url_for('views.recipe', slug=m.slug) }}">{{ icon("doc", 16) }}<span>{{ m.title }}</span><small>{{ m.course }}</small></a></li>
+            {% endfor %}
+            <li class="none" hidden>No recipes match that. Try one ingredient, like lemon.</li>
+          </ul>
+          <form class="find" role="search" action="{{ url_for('views.index') }}" id="find-form">
+            <label for="find"><u>F</u>ind a recipe or ingredient:</label>
+            <div class="field-row">{{ icon("find", 18) }}<input type="search" id="find" name="q" autocomplete="off" placeholder="lemon, curry, eggs"
+              role="combobox" aria-autocomplete="list" aria-controls="find-results" aria-expanded="false"></div>
+            <p class="sr" id="find-count" role="status"></p>
+          </form>
+          {% endif %}
         </div>
       </div>
     </details>
@@ -77,7 +79,7 @@
     </div>
 
     <div class="tray">
-      <button type="button" class="tray-btn theme-toggle" aria-label="Switch light and dark">{{ icon("contrast", 20) }}</button>
+      <button type="button" class="tray-btn theme-toggle" aria-label="Dark mode" title="Dark mode">{{ icon("contrast", 20) }}</button>
       {% if is_admin() %}
       <a class="tray-btn" href="{{ url_for('admin.home') }}" title="Signed in as chef">{{ icon("chef", 20) }}<span>chef</span></a>
       {% else %}

@@ -11,10 +11,13 @@
 
   // ---- light / dark
   $$(".theme-toggle").forEach(function (b) {
+    var show = function () { b.setAttribute("aria-pressed", document.documentElement.dataset.theme === "dark" ? "true" : "false"); };
+    show();
     b.addEventListener("click", function () {
       var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
       try { localStorage.setItem("theme", next); } catch (e) {}
+      show();
     });
   });
 
@@ -40,14 +43,22 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && startMenu.open) { closeStart(true); return; }
       var typing = /input|textarea|select/i.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
-      if (e.key === "/" && !typing) { e.preventDefault(); openStart(true); }
+      if (e.key === "/" && !typing) { e.preventDefault(); openStart(true); return; }
+      if (startMenu.open && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[a-z]$/i.test(e.key)) {
+        var hit = $$("u", startMenu).find(function (u) { return u.textContent.toLowerCase() === e.key.toLowerCase(); });
+        if (!hit) return;
+        e.preventDefault();
+        var target = hit.closest("a, button, label");
+        if (target && target.tagName === "LABEL" && find) find.focus();
+        else if (target) target.click();
+      }
     });
     $$("[data-open-start]").forEach(function (b) {
       b.addEventListener("click", function (e) { e.stopPropagation(); openStart(true); });
     });
   }
   if (find && results) {
-    var rows = $$("li[data-search]", results), none = $(".none", results);
+    var rows = $$("li[data-search]", results), none = $(".none", results), said = $("#find-count");
     var runFind = function () {
       var words = find.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
       var shown = 0;
@@ -58,7 +69,10 @@
       });
       none.hidden = !words.length || shown > 0;
       results.hidden = !words.length;
+      find.setAttribute("aria-expanded", words.length ? "true" : "false");
+      if (said) said.textContent = !words.length ? "" : shown ? shown + " recipe" + (shown === 1 ? "" : "s") + " found" : "No recipes match that";
     };
+    var visible = function () { return rows.filter(function (li) { return !li.hidden; }).map(function (li) { return $("a", li); }); };
     find.addEventListener("input", runFind);
     $("#find-form").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -66,19 +80,19 @@
       if (first) location.href = $("a", first).href;
     });
     find.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowDown") {
-        var first = rows.find(function (li) { return !li.hidden; });
-        if (first) { e.preventDefault(); $("a", first).focus(); }
-      }
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      var links = visible();
+      if (!links.length) return;
+      e.preventDefault();
+      (e.key === "ArrowUp" ? links[links.length - 1] : links[0]).focus();
     });
     results.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      var links = rows.filter(function (li) { return !li.hidden; }).map(function (li) { return $("a", li); });
-      var i = links.indexOf(document.activeElement);
+      var links = visible(), i = links.indexOf(document.activeElement);
       if (i === -1) return;
       e.preventDefault();
-      if (e.key === "ArrowUp" && i === 0) find.focus();
-      else if (links[i + (e.key === "ArrowDown" ? 1 : -1)]) links[i + (e.key === "ArrowDown" ? 1 : -1)].focus();
+      var next = links[i + (e.key === "ArrowDown" ? 1 : -1)];
+      if (next) next.focus(); else find.focus();
     });
   }
 
@@ -127,6 +141,7 @@
       if (noneMsg) noneMsg.hidden = !course || shown > 0;
     };
     tabs.forEach(function (t) { t.addEventListener("click", function () { pick(t.dataset.course); }); });
+    $$("[data-course-reset]").forEach(function (a) { a.addEventListener("click", function () { pick(""); }); });
     var wanted = new URLSearchParams(location.search).get("course");
     if (wanted && tabs.some(function (t) { return t.dataset.course === wanted; })) pick(wanted);
   }
@@ -135,7 +150,8 @@
   var article = $("[data-slug]");
   if (!article) return;
   var key = "cookbook:" + article.dataset.slug;
-  var state = store.get(key) || { ticks: [], steps: [] };
+  var state = store.get(key) || {};
+  state.ticks = state.ticks || []; state.steps = state.steps || [];
   var save = function () { store.set(key, state); };
 
   var boxes = $$(".checklist input[type=checkbox]");
@@ -168,8 +184,7 @@
   var reset = $("[data-action=reset]");
   if (reset) reset.addEventListener("click", function () {
     boxes.forEach(function (b) { b.checked = false; });
-    steps.forEach(function (s) { s.classList.remove("done"); s.setAttribute("aria-pressed", "false"); });
-    state = { ticks: [], steps: [] }; save(); markCurrent();
+    state.ticks = []; save();
   });
 
   // ---- servings scaler
@@ -189,7 +204,8 @@
   if (scaler) {
     var base = parseInt(scaler.dataset.base, 10) || 0;
     var MULTS = [0.5, 1, 1.5, 2, 3, 4];
-    var current = base || 1;
+    var saved = state.serves;
+    var current = saved && (base ? saved >= 1 && saved <= base * 8 : MULTS.indexOf(saved) !== -1) ? saved : base || 1;
     var out = $("output", scaler);
     var apply = function () {
       var factor = base ? current / base : current;
@@ -202,11 +218,13 @@
         el.classList.add("scaled");
       });
     };
+    if (current !== (base || 1)) apply();
     $$("button", scaler).forEach(function (b) {
       b.addEventListener("click", function () {
         var dir = parseInt(b.dataset.step, 10);
         if (base) current = Math.max(1, Math.min(base * 8, current + dir));
         else current = MULTS[Math.max(0, Math.min(MULTS.length - 1, MULTS.indexOf(current) + dir))];
+        state.serves = current; save();
         apply();
       });
     });
@@ -215,15 +233,19 @@
   // ---- cook mode: bigger text, highlight the next step, keep the screen on
   var lock = null;
   var cookBtn = $("[data-action=cook]");
+  var cookLabel = function (text) { if (cookBtn) cookBtn.textContent = text; };
   var wake = function () {
-    if (!("wakeLock" in navigator) || !document.body.classList.contains("cooking")) return;
-    navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {});
+    if (!document.body.classList.contains("cooking")) return;
+    if (!("wakeLock" in navigator)) { cookLabel("Exit cook mode (screen may sleep)"); return; }
+    navigator.wakeLock.request("screen")
+      .then(function (l) { lock = l; cookLabel("Exit cook mode \u00b7 screen on"); })
+      .catch(function () { cookLabel("Exit cook mode (screen may sleep)"); });
   };
   if (cookBtn) cookBtn.addEventListener("click", function () {
     var on = document.body.classList.toggle("cooking");
     cookBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    if (on) { wake(); $("#the-recipe").scrollIntoView(); }
-    else if (lock) { lock.release(); lock = null; }
+    if (on) { cookLabel("Exit cook mode"); wake(); $("#recipe-article").scrollIntoView(); }
+    else { cookLabel("Cook mode"); if (lock) { lock.release(); lock = null; } }
     markCurrent();
   });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") wake(); });

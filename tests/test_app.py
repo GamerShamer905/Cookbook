@@ -309,3 +309,19 @@ def test_start_menu_and_user_switch(client, app):
     login(client)
     html = client.get("/").get_data(as_text=True)
     assert ">chef</span>" in html and "Log Off chef" in html
+
+
+def test_export_all_recipes(client, app):
+    assert app.test_client().get("/admin/export.md").status_code in (302, 401, 403)  # chef only
+    api_post(client)
+    api_post(client, md="---\ntitle: Lemon Curd\ncourse: Sides\n---\n## Ingredients\n- 2 lemons\n## Method\n1. Stir.")
+    login(client)
+    assert "Export all (.md)" in client.get("/admin/").get_data(as_text=True)
+    r = client.get("/admin/export.md")
+    assert r.status_code == 200 and r.mimetype == "text/markdown"
+    assert re.match(r'attachment; filename="cookbook-\d{4}-\d{2}-\d{2}\.md"', r.headers["Content-Disposition"])
+    body = r.get_data(as_text=True)
+    # Both recipes, in title order, each one re-importable on its own.
+    assert body.index("title: Lemon Curd") < body.index("title: Lemon Drizzle Cake")
+    chunks = re.split(r"\n\n(?=---\n)", body)
+    assert [text.parse_markdown(c)["title"] for c in chunks] == ["Lemon Curd", "Lemon Drizzle Cake"]

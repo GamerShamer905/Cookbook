@@ -54,22 +54,22 @@
     {% for r in recipes %}
     <a class="ico" href="{{ url_for('views.recipe', slug=r.slug) }}" data-course="{{ r.course }}">
       {% if r.cover %}<img class="ico-thumb" src="{{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy">
-      {% else %}{{ icon("folder", 56) }}{% endif %}
-      <span class="ico-label">{{ r.title }}</span>
+      {% else %}<span class="ico-folder">{{ icon("folder", 56) }}<b class="dot c-{{ course_style[r.course][0] }}" aria-hidden="true"></b></span>{% endif %}
+      <span class="ico-label">{{ r.title }}<span class="sr">, {{ r.course }}</span></span>
     </a>
     {% endfor %}
     {% for _ in range(placeholders) %}
     <span class="ico ghost" aria-hidden="true">{{ icon("folder-empty", 56) }}<span class="ico-label">Coming soon</span></span>
     {% endfor %}
   </div>
-  <p class="empty" id="none" hidden>Nothing in that course yet. Maybe try a different kitchen.</p>
+  <p class="empty" id="none" hidden>Nothing in that course yet. <a href="#recipes" data-course-reset>Show all recipes</a>.</p>
   <div class="status-bar">
     <span id="count">{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span>
     <span>{% if not recipes %}The first recipes are being written.{% else %}Open a folder to start cooking.{% endif %}</span>
   </div>
   {% endcall %}
 
-  {% if latest %}
+  {% if latest and recipes|length > 12 %}
   {% call window("Recently added", "doc", id="latest", cls="span-12") %}
   <div class="field">
     <table class="details">

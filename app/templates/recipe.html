@@ -53,24 +53,24 @@
 
   <section class="recipe-card" id="the-recipe" aria-label="The recipe">
     <div class="ingredients">
-      <div class="sect-head"><h2>Ingredients</h2><button type="button" class="btn reset" data-action="reset">Clear ticks</button></div>
+      <div class="sect-head"><h2>Ingredients</h2><button type="button" class="btn reset" data-action="reset">Untick all</button></div>
       {% if ingredients %}
       <ul class="checklist field">
         {% for it in ingredients %}
-          {% if it.head %}<li class="sub">{{ it.head }}</li>
+          {% if it.head %}<li class="sub" role="presentation"><h3>{{ it.head }}</h3></li>
           {% else %}<li><label><input type="checkbox"><span>{{ it.html }}</span></label></li>{% endif %}
         {% endfor %}
       </ul>
       {% else %}<p class="pane muted">No ingredients written down yet.</p>{% endif %}
     </div>
     <div class="method">
-      <div class="sect-head"><h2>Method</h2><span class="hint">Tap a step when it's done</span></div>
+      <div class="sect-head"><h2>Method</h2><span class="hint">Tap a step when it's done. Tap again to undo.</span></div>
       {% if method %}
       <ol class="steps field">
         {% set n = namespace(i=0) %}
         {% for it in method %}
-          {% if it.head %}<li class="sub">{{ it.head }}</li>
-          {% else %}{% set n.i = n.i + 1 %}<li class="step" tabindex="0" role="button" aria-pressed="false"><span class="num" aria-hidden="true">{{ n.i }}</span><p>{{ it.html }}</p></li>{% endif %}
+          {% if it.head %}<li class="sub" role="presentation"><h3>{{ it.head }}</h3></li>
+          {% else %}{% set n.i = n.i + 1 %}<li class="step" tabindex="0" role="button" aria-pressed="false"><span class="num" aria-hidden="true">{{ n.i }}</span><p><span class="sr">Step {{ n.i }}: </span>{{ it.html }}</p></li>{% endif %}
         {% endfor %}
       </ol>
       {% else %}<p class="pane muted">No method written down yet.</p>{% endif %}
@@ -83,6 +83,11 @@
     <div><h2 id="tips-title">Tips</h2>{% for p in tips %}<p>{{ p }}</p>{% endfor %}</div>
   </aside>
   {% endif %}
+
+  <div class="btn-row end-row">
+    <a class="btn" href="{{ url_for('views.index') }}#recipes">{{ icon("folder", 16) }}All recipes</a>
+    <a class="btn" href="{{ url_for('views.surprise') }}">{{ icon("dice", 16) }}Surprise me</a>
+  </div>
 
   {% if r.credit or r.source %}
   <div class="status-bar">

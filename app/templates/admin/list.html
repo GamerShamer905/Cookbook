@@ -10,6 +10,7 @@
 <div class="toolbar" role="toolbar" aria-label="Admin tools">
   <a class="btn" href="{{ url_for('admin.new') }}">{{ icon("doc", 16) }}New recipe</a>
   <a class="btn" href="{{ url_for('views.index') }}">{{ icon("folder", 16) }}View site</a>
+  {% if recipes %}<a class="btn" href="{{ url_for('admin.export_all') }}" download>{{ icon("doc", 16) }}Export all (.md)</a>{% endif %}
   <form method="post" action="{{ url_for('admin.logout') }}">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <button class="btn" type="submit">{{ icon("cook", 16) }}Log Off chef</button>
