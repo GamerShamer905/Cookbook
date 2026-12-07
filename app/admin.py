@@ -17,7 +17,7 @@ def login():
     if request.method == "POST":
         key = f"admin:{request.remote_addr}"
         if security.throttled(key):
-            error = "Too many tries. Wait fifteen minutes."
+            error = "Too many tries. Wait fifteen minutes, go and have a snack."
         elif security.same(request.form.get("password", ""), current_app.config["ADMIN_PASSWORD"]):
             session.clear()
             session.permanent = True

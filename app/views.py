@@ -146,7 +146,7 @@ def unlock():
     if request.method == "POST":
         key = f"unlock:{request.remote_addr}"
         if security.throttled(key):
-            error = "Too many tries. Wait fifteen minutes."
+            error = "Too many tries. Wait fifteen minutes, go and have a snack."
         elif security.same(request.form.get("code", ""), current_app.config["SITE_PASSWORD"]):
             session.clear()
             session.permanent = True
@@ -166,7 +166,7 @@ def healthz():
 
 @bp.app_errorhandler(404)
 def not_found(_e):
-    return render_template("error.html", code=404, message="That page doesn't exist."), 404
+    return render_template("error.html", code=404, message="Wandered into the wrong kitchen."), 404
 
 
 @bp.app_errorhandler(400)

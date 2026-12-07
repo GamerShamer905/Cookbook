@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_doodles.html" import doodle %}
-{% block title %}Sign in · {{ site_title }}{% endblock %}
+{% block title %}Chef's door · {{ site_title }}{% endblock %}
 {% block main_class %}wrap narrow{% endblock %}
 {% block content %}
 <section class="door">
@@ -10,7 +10,7 @@
     {{ doodle('pot') }}
   </div>
   <form method="post" class="door-form">
-    <h1 class="display">Sign in</h1>
+    <h1 class="display">Chef's door</h1>
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ next }}">
     <label class="field mono"><span>password</span>
