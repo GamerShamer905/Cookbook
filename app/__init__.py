@@ -8,7 +8,16 @@ import os
 import secrets
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, request
+from flask.sessions import SecureCookieSessionInterface
+
+
+class _Sessions(SecureCookieSessionInterface):
+    """COOKIE_SECURE=auto (the default): mark the login cookie Secure whenever the visit is over HTTPS."""
+
+    def get_cookie_secure(self, app):
+        mode = app.config["COOKIE_SECURE"]
+        return request.is_secure if mode == "auto" else mode == "1"
 
 
 def _secret_key(data_dir: Path) -> str:
@@ -41,7 +50,8 @@ def create_app(test_config: dict | None = None) -> Flask:
         MAX_CONTENT_LENGTH=80 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=env("COOKIE_SECURE", "0") == "1",
+        COOKIE_SECURE=env("COOKIE_SECURE", "auto"),  # auto, 1 or 0
+        TRUST_PROXY=env("TRUST_PROXY", "1"),  # 1: believe X-Forwarded-* from one proxy in front
         PERMANENT_SESSION_LIFETIME=60 * 60 * 24 * 90,
     )
     if test_config:
@@ -54,7 +64,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     Path(app.config["MEDIA_DIR"]).mkdir(exist_ok=True)
     app.secret_key = app.config.get("SECRET_KEY") or _secret_key(data_dir)
 
-    if env("TRUST_PROXY", "0") == "1":  # behind a reverse proxy (Caddy, nginx, Traefik...)
+    app.session_interface = _Sessions()
+    if str(app.config["TRUST_PROXY"]) == "1":
+        # Behind Cloudflare Tunnel, Caddy or nginx: take the visitor's address and https from the
+        # proxy's headers, so the login throttle counts each visitor, not the proxy, and links use https.
         from werkzeug.middleware.proxy_fix import ProxyFix
 
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)

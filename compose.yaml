@@ -15,8 +15,8 @@ services:
       SITE_PASSWORD: ${SITE_PASSWORD:-}       # empty = public site
       SITE_TITLE: ${SITE_TITLE:-The Cookbook}
       SITE_TAGLINE: ${SITE_TAGLINE:-A kitchen notebook}
-      COOKIE_SECURE: ${COOKIE_SECURE:-0}      # 1 once it's behind HTTPS
-      TRUST_PROXY: ${TRUST_PROXY:-0}          # 1 once it's behind a reverse proxy or tunnel
+      # COOKIE_SECURE (auto) and TRUST_PROXY (1) have defaults that suit a tunnel or proxy;
+      # add them here only to override.
     volumes:
       - cookbook-data:/data   # the database and the photos: back this up
 

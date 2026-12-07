@@ -244,3 +244,13 @@ def test_site_lock(tmp_path):
     assert c.post("/unlock", data={"code": "wrong", "csrf": token}).status_code == 401
     c.post("/unlock", data={"code": "open sesame", "csrf": token})
     assert c.get("/").status_code == 200
+
+
+def test_https_behind_proxy_secure_cookie(client):
+    """Behind a tunnel: X-Forwarded-Proto https makes the login cookie Secure; plain http doesn't."""
+    token = csrf(client, "/admin/login")
+    r = client.post("/admin/login", data={"password": "pw", "csrf": token},
+                    headers={"X-Forwarded-Proto": "https", "X-Forwarded-For": "203.0.113.9"})
+    assert "Secure" in r.headers["Set-Cookie"]
+    r = client.get("/admin/login")
+    assert "Secure" not in r.headers.get("Set-Cookie", "Secure-absent")

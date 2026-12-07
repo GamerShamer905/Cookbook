@@ -45,7 +45,7 @@ To reach it from outside your home, put it behind something that adds HTTPS, for
 - a Cloudflare Tunnel, which needs no port forwarding;
 - Caddy or nginx, with ports 80 and 443 forwarded to the server.
 
-Then set `COOKIE_SECURE=1` and `TRUST_PROXY=1` in the stack's variables (or `.env`) and redeploy.
+Nothing else to set: by default the app trusts the proxy in front of it for the visitor's address and HTTPS (`TRUST_PROXY=1`), and marks the login cookie secure whenever the visit is HTTPS (`COOKIE_SECURE=auto`).
 
 To make it private again, set `SITE_PASSWORD`. Every page, photo included, will then ask for that code.
 
