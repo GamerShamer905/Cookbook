@@ -1,27 +1,98 @@
 {% extends "base.html" %}
-{% from "_win.html" import window %}
+{% from "_win.html" import browser with context %}
 {% block title %}Terms & credits · {{ site_title }}{% endblock %}
-{% block main_class %}mid{% endblock %}
+{% block body_class %}page-terms{% endblock %}
 {% block task_icon %}{{ icon("doc", 16) }}{% endblock %}
-{% block task %}terms.txt{% endblock %}
+{% block task %}terms.html{% endblock %}
 {% block content %}
-{% call window("terms.txt - Notepad", "notepad", id="terms", close=url_for('views.index')) %}
-<div class="pane doc">
+{% set status %}<span>Last updated 8 December 2026</span>{% endset %}
+{% call browser("terms.html - " ~ site_title, "doc", status=status) %}
+<article class="page doc">
   <h1 class="doc-title">Terms &amp; credits</h1>
+  <p class="muted">Last updated 8 December 2026.</p>
 
-  <h2>Terms</h2>
-  <p>This is a personal recipe site. Cook from it, print it and send people links to it.</p>
-  <p>Some recipes are based on other people's. Each of those says who it came from, and they're all listed below.
-    If one of them is yours and you'd like it changed or taken down,
-    <a href="https://github.com/GamerShamer905/Cookbook/issues" rel="noopener">open an issue on GitHub</a> and I'll sort it.</p>
-  <p>The recipes are a guide. Check allergens and labels yourself, cook meat properly and use common sense.
-    I can't be held responsible for what happens in your kitchen.</p>
-  <p>The photos are mine unless a recipe says otherwise. Please ask before reusing them.</p>
+  <h2>1. About these terms</h2>
+  <p>These terms (the "Terms") govern your access to and use of this website and its recipes, photographs,
+    downloads, games and other content (together, the "Site"). By accessing or using the Site you agree to be
+    bound by these Terms. If you do not agree, you must stop using the Site.</p>
 
-  <h2>Privacy</h2>
-  <p>No ads, no analytics, no tracking. The only cookie is the one that keeps the chef signed in
-    (or remembers the code, if the site is locked). Your light or dark mode choice is saved in your own browser.
-    Cloudflare sits in front of the site and sees visits the way any web host does.</p>
+  <h2>2. Who runs the Site</h2>
+  <p>The Site is a private, non-commercial project run by a private individual (the "Operator"). The Operator
+    publishes under a pseudonym and does not disclose their name, address or other personal details.</p>
+  <p>Nothing on the Site, in its source code or in any correspondence amounts to consent to the disclosure,
+    publication or processing of the Operator's identity or personal data. The Operator will neither confirm nor
+    deny their identity, and will disclose identifying information only where compelled to by a valid order of
+    a court of competent jurisdiction.</p>
+
+  <h2>3. Where the Site is hosted</h2>
+  <p>The Site's servers are located in Dubai, United Arab Emirates. The Site's content, and the technical
+    information described in section 9, are stored and processed there. Traffic to the Site passes through
+    Cloudflare's network, which may process it in other countries.</p>
+
+  <h2>4. Using the Site</h2>
+  <p>You may view and print the Site, and share links to it, for personal, non-commercial purposes. You must not:</p>
+  <ul>
+    <li>attempt to identify, locate, contact or harass the Operator other than through the channel in section 11;</li>
+    <li>scrape, mirror or republish the Site or any substantial part of it;</li>
+    <li>probe, scan or test the vulnerability of the Site, or attempt to gain unauthorised access to any part of it,
+      including its administration area;</li>
+    <li>interfere with the Site's operation, including by automated or excessive requests; or</li>
+    <li>use the Site for any unlawful purpose.</li>
+  </ul>
+  <p>The Operator may restrict, suspend or withdraw access to all or part of the Site at any time, without notice
+    and without giving reasons.</p>
+
+  <h2>5. Recipes, food safety and allergens</h2>
+  <p>Recipes are provided for general information only and are not professional, medical, dietary or
+    nutritional advice. You are solely responsible for checking ingredients, allergens and labels; for handling,
+    storing and cooking food safely and thoroughly; and for anyone in your kitchen. Quantities, times,
+    temperatures and yields are approximate, and ovens, equipment and ingredients vary.</p>
+
+  <h2>6. No warranty</h2>
+  <p>The Site is provided "as is" and "as available", without warranties of any kind, express or implied,
+    including warranties of accuracy, completeness, fitness for a particular purpose, availability and
+    non-infringement. The Operator does not warrant that the Site will be uninterrupted, secure or free of errors,
+    viruses or other harmful components.</p>
+
+  <h2>7. Limitation of liability</h2>
+  <p>To the fullest extent permitted by applicable law, the Operator is not liable for any loss, injury,
+    illness, damage, cost or expense of any kind, whether direct, indirect, incidental, special or consequential,
+    arising out of or in connection with your use of, or inability to use, the Site or any recipe, download or
+    other content on it, however caused and whether in contract, tort (including negligence) or otherwise.
+    Nothing in these Terms excludes or limits any liability that cannot be excluded or limited by law.</p>
+
+  <h2>8. Indemnity</h2>
+  <p>You agree to indemnify and hold harmless the Operator against all claims, liabilities, damages, losses and
+    expenses (including reasonable legal fees) arising out of or in connection with your use of the Site or your
+    breach of these Terms.</p>
+
+  <h2>9. Privacy</h2>
+  <p>The Site has no advertising, analytics or tracking. It sets one cookie, and only when needed: to keep the
+    chef signed in, or to remember the access code while the Site is locked. Light or dark mode follows your
+    device; if you change it, the choice stays in your browser until you close the tab.</p>
+  <p>Like any web server, the Site and Cloudflare may record technical information about requests, such as IP
+    address, time and page requested, for security and to keep the Site running. That information is not sold,
+    not shared for marketing and not used to identify visitors.</p>
+
+  <h2>10. Content and intellectual property</h2>
+  <p>Unless stated otherwise, the text, photographs and design of the Site belong to the Operator and all rights
+    are reserved. Please ask before reusing any of them. Some recipes are based on other people's; each says who
+    it came from, and they are all listed under Credits below.</p>
+  <p>Headlines in the taskbar and in Food News belong to the BBC and link to its website. Links to other websites
+    are provided for convenience only; the Operator does not control them and is not responsible for their
+    content or practices.</p>
+
+  <h2>11. Notices and takedown</h2>
+  <p>If you believe something on the Site infringes your rights, or you need to raise any other matter,
+    <a href="https://github.com/GamerShamer905/Cookbook/issues" rel="noopener">open an issue on GitHub</a>,
+    saying which content and which right it concerns. This is the only channel through which the Operator accepts
+    notices, and they will respond within a reasonable time.</p>
+
+  <h2>12. General</h2>
+  <p>The Operator may change these Terms at any time by posting a revised version on the Site; using the Site
+    after that means you accept the change. If any provision is found invalid or unenforceable, the rest continue
+    in full force. A failure to enforce any provision is not a waiver of it. These Terms are the entire agreement
+    between you and the Operator about the Site.</p>
 
   <h2>Credits</h2>
   {% if credited %}
@@ -36,10 +107,11 @@
   {% else %}
   <p class="muted">No recipes from other people yet.</p>
   {% endif %}
-  <p>Headlines in the taskbar come from <a href="{{ news_url }}" rel="noopener">BBC News</a>; they belong to the BBC.</p>
+  <p>Headlines come from <a href="{{ news_url }}" rel="noopener">BBC News</a>.</p>
   <p>Fonts: Pixelify Sans by Stefie Justprince and Atkinson Hyperlegible by the Braille Institute,
     both under the SIL Open Font License.</p>
-  <p>Built with Flask, SQLite, Pillow and gunicorn. The look is a nod to Windows 98; it isn't affiliated with Microsoft.</p>
-</div>
+  <p>Built with Flask, SQLite, Pillow and gunicorn. The look is a nod to Windows 98; the Site isn't affiliated
+    with Microsoft.</p>
+</article>
 {% endcall %}
 {% endblock %}

@@ -259,13 +259,36 @@ def test_https_behind_proxy_secure_cookie(client):
 
 def test_ticker_headlines_or_no_news(client):
     assert "no news" in client.get("/").get_data(as_text=True)
-    page = ('<a href="/news/articles/abc"><h2 data-testid="card-headline" class="x">Baker revives lost loaf</h2></a>'
+    page = ('<a href="/news/articles/abc"><span data-testid="card-metadata-lastupdated">30 Nov 2026</span>'
+            '<h2 data-testid="card-headline" class="x">Baker revives lost loaf</h2>'
+            '<p data-testid="card-description">Two weeks and three <b>attempts</b>.</p></a>'
             '<a href="https://evil.example/x"><h2 data-testid="card-headline">MasterChef progress &#x27;incredible&#x27;</h2></a>'
             '<h2 data-testid="card-headline">Baker revives lost loaf</h2>')
     assert news.parse(page) == [
-        {"title": "Baker revives lost loaf", "url": "https://www.bbc.co.uk/news/articles/abc"},
-        {"title": "MasterChef progress 'incredible'", "url": ""},
+        {"title": "Baker revives lost loaf", "url": "https://www.bbc.co.uk/news/articles/abc",
+         "summary": "Two weeks and three attempts.", "date": "30 Nov 2026"},
+        {"title": "MasterChef progress 'incredible'", "url": "", "summary": "", "date": ""},
     ]
+
+
+def test_food_news_reader(client, monkeypatch):
+    html = client.get("/desktop").get_data(as_text=True)
+    assert "food_<wbr>news.exe" in html and "No headlines right now." in html
+    monkeypatch.setattr(news, "headlines", lambda url: [
+        {"title": "Baker revives lost loaf", "url": "https://www.bbc.co.uk/news/articles/abc",
+         "summary": "Two weeks & three attempts.", "date": "30 Nov 2026"}])
+    html = client.get("/").get_data(as_text=True)
+    assert 'id="news"' in html and 'role="listbox"' in html
+    assert 'data-summary="Two weeks &amp; three attempts."' in html
+    assert 'href="https://www.bbc.co.uk/news/articles/abc" target="_blank" rel="noopener">' in html
+
+
+def test_desktop_files_and_terms(client):
+    html = client.get("/desktop").get_data(as_text=True)
+    for name in ("chilli_<wbr>sweeper.exe", "noodle_<wbr>snake.exe", "terms.html"):
+        assert name in html
+    terms = client.get("/terms").get_data(as_text=True)
+    assert "terms.html - " in terms and "Dubai, United Arab Emirates" in terms and "pseudonym" in terms
 
 
 def login(client):

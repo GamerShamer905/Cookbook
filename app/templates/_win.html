@@ -28,10 +28,11 @@
 {% macro desk_icons(side=False) -%}
 <ul class="desk-icons{% if side %} side-icons{% endif %}" aria-label="Desktop icons">
   <li><a class="desk-icon" href="{{ url_for('views.index') }}" data-cookbook>{{ icon("globe", 48) }}<span>{{ site_title }}</span></a></li>
-  <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#sweeper" data-open="sweeper">{{ icon("chilli", 48) }}<span>Chilli Sweeper</span></a></li>
-  <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#snake" data-open="snake">{{ icon("noodles", 48) }}<span>Noodle Snake</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#sweeper" data-open="sweeper">{{ icon("chilli", 48) }}<span>chilli_<wbr>sweeper.exe</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#snake" data-open="snake">{{ icon("noodles", 48) }}<span>noodle_<wbr>snake.exe</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#news" data-open="news">{{ icon("news", 48) }}<span>food_<wbr>news.exe</span></a></li>
   <li><a class="desk-icon" href="{{ url_for('exports.obsidian') }}" download rel="nofollow">{{ icon("floppy", 48) }}<span>Cookbook for Obsidian<wbr>.zip</span></a></li>
-  <li><a class="desk-icon" href="{{ url_for('views.terms') }}">{{ icon("notepad", 48) }}<span>terms.txt</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.terms') }}">{{ icon("doc", 48) }}<span>terms.html</span></a></li>
 </ul>
 {%- endmacro %}
 

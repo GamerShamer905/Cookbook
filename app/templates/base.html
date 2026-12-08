@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ site_title }}{% endblock %}</title>
   <meta name="description" content="{% block description %}Recipes I love, and want to share with you.{% endblock %}">
   <meta name="color-scheme" content="light dark">
@@ -53,6 +53,7 @@
             <li class="sep" role="separator"></li>
             <li><a href="{{ url_for('views.desktop') }}#sweeper" data-open="sweeper">{{ icon("chilli", 28) }}<span>Chilli Sweeper</span></a></li>
             <li><a href="{{ url_for('views.desktop') }}#snake" data-open="snake">{{ icon("noodles", 28) }}<span>Noodle Snake</span></a></li>
+            <li><a href="{{ url_for('views.desktop') }}#news" data-open="news">{{ icon("news", 28) }}<span>Food <u>N</u>ews</span></a></li>
             <li class="sep" role="separator"></li>
             {% if is_admin() %}
             <li><a href="{{ url_for('admin.home') }}">{{ icon("chef", 28) }}<span><u>A</u>dmin</span></a></li>
@@ -69,6 +70,7 @@
       <span class="task page-task" id="page-task" aria-hidden="true">{% block task_icon %}{{ icon("folder", 16) }}{% endblock %}<span>{% block task %}{{ site_title }}{% endblock %}</span></span>
     </div>
 
+    <a class="news-open" href="{{ url_for('views.desktop') }}#news" data-open="news" title="Open Food News">{{ icon("news", 16) }}<span class="sr-only">Open Food News</span></a>
     <div class="news" aria-label="BBC Food headlines">
       <div class="news-track">
         {% for copy in range(2) %}

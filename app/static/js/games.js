@@ -1,6 +1,7 @@
-// Two games that open as windows over any page (windows.js moves and sizes them).
+// Two games and a news reader that open as windows over any page (windows.js moves and sizes them).
 // Chilli Sweeper: uncover the kitchen floor without touching a chilli.
 // Noodle Snake: steer a noodle to the food without hitting the edge or itself.
+// Food News: a reader for the BBC food headlines in the taskbar.
 (function () {
   "use strict";
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -210,8 +211,11 @@
       { pal: { r: "#c8322b", g: "#3a9a4a", w: "#ffffff" }, px: [".g..", "rrrr", "rwrr", ".rr."] },
       { pal: { w: "#fbf6e6", k: "#c8a00e" }, px: [".ww.", "wwww", "wwkw", ".ww."] },
       { pal: { o: "#e0803a", g: "#3a9a4a" }, px: ["..gg", ".oo.", "oo..", "o..."] },
-      { pal: { b: "#9a6a4a", w: "#fbf6e6" }, px: ["bbbb", "bwbb", ".ww.", ".ww."] },
+      { pal: { b: "#c98a5e", w: "#fbf6e6" }, px: ["bbbb", "bwbb", ".ww.", ".ww."] },
     ];
+    // The board is the same dark pan in light and dark mode, so the noodle and the food always
+    // stand out from it. The noodle is one steady colour: stripes flickered as it moved.
+    var BOARD = "#1c2126", DOTS = "#2b323a", NOODLE = "#f2c14e", NOODLE_HI = "#ffe08a", EYE = "#1c2126", MARK = "#ff6b5e";
     var snake, dir, queue, food, kind, score, speed, timer, state = "ready";
     // Animation state, counted in game ticks: food blinks in, a bite leaves crumbs, and each
     // swallowed bite travels down the noodle as a bulge.
@@ -227,39 +231,54 @@
       kind = FOODS[Math.floor(Math.random() * FOODS.length)];
       born = 0;
     };
-    var sprite = function (k, at, spread) {
+    // A food sprite in its cell. `p` is the size of one sprite pixel (4 = full size; new food grows
+    // in from 2); `spread` scatters the pixels outwards as crumbs.
+    var sprite = function (k, at, spread, p) {
+      p = p || 4;
+      var o = (16 - p * 4) / 2;
       k.px.forEach(function (row, py) {
         row.split("").forEach(function (ch, px) {
           if (ch === ".") return;
           var ox = spread ? Math.round((px - 1.5) * spread) : 0, oy = spread ? Math.round((py - 1.5) * spread) : 0;
-          ctx.fillStyle = k.pal[ch]; ctx.fillRect(at[0] * C + px * 4 + ox, at[1] * C + py * 4 + oy, spread ? 3 : 4, spread ? 3 : 4);
+          ctx.fillStyle = k.pal[ch]; ctx.fillRect(at[0] * C + o + px * p + ox, at[1] * C + o + py * p + oy, spread ? 3 : p, spread ? 3 : p);
         });
       });
     };
     var draw = function () {
-      var field = css("--field", "#fff"), ink = css("--ink", "#000");
-      ctx.fillStyle = field; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = css("--lite", "#dfdfdf");
+      var ink = css("--ink", "#000");
+      ctx.fillStyle = BOARD; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = DOTS;
       for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) ctx.fillRect(x * C + 7, y * C + 7, 2, 2);
-      // New food blinks in over its first ticks (steady under reduced motion).
-      if (food && (still.matches || born > 3 || born % 2 === 0)) sprite(kind, food);
+      // New food grows in over its first two ticks (full size at once under reduced motion).
+      if (food) sprite(kind, food, 0, still.matches || born > 1 ? 4 : born ? 3 : 2);
       if (crumbs && !still.matches) sprite(crumbs.kind, crumbs.at, crumbs.t * 3);
-      if (!hidden) {
-        snake.forEach(function (s, i) {
-          var fat = bulges.indexOf(i) > -1 ? 1 : 0;
-          ctx.fillStyle = ink; ctx.fillRect(s[0] * C + 1 - fat, s[1] * C + 1 - fat, C - 2 + fat * 2, C - 2 + fat * 2);
-          ctx.fillStyle = fat ? "#e0b83a" : i % 2 ? "#f6d34a" : "#fff3b0";
-          ctx.fillRect(s[0] * C + 3 - fat, s[1] * C + 3 - fat, C - 6 + fat * 2, C - 6 + fat * 2);
-        });
+      // The noodle: one continuous strand, each cell joined to the next. After a crash it dims
+      // instead of vanishing, so nothing strobes.
+      ctx.globalAlpha = hidden ? 0.35 : 1;
+      snake.forEach(function (s, i) {
+        var fat = bulges.indexOf(i) > -1 ? 2 : 0, x0 = s[0] * C, y0 = s[1] * C;
+        ctx.fillStyle = NOODLE;
+        ctx.fillRect(x0 + 3 - fat, y0 + 3 - fat, C - 6 + fat * 2, C - 6 + fat * 2);
+        var n = snake[i + 1];
+        if (n) {
+          var dx = n[0] - s[0], dy = n[1] - s[1];
+          if (dx) ctx.fillRect(x0 + (dx > 0 ? C - 3 : -3), y0 + 3, 6, C - 6);
+          if (dy) ctx.fillRect(x0 + 3, y0 + (dy > 0 ? C - 3 : -3), C - 6, 6);
+        }
+        ctx.fillStyle = NOODLE_HI;
+        ctx.fillRect(x0 + 4 - fat, y0 + 4 - fat, 3, 2);
+      });
+      {
         var h = snake[0];
-        ctx.fillStyle = ink;
+        ctx.fillStyle = EYE;
         var ex = dir[0] ? (dir[0] > 0 ? 10 : 4) : 4, ey = dir[1] ? (dir[1] > 0 ? 10 : 4) : 4;
         ctx.fillRect(h[0] * C + ex, h[1] * C + ey, 2, 2);
         ctx.fillRect(h[0] * C + (dir[0] ? ex : 10), h[1] * C + (dir[1] ? ey : 10), 2, 2);
       }
+      ctx.globalAlpha = 1;
       // Where it crashed: a red mark on the edge or the knot.
       if (hit) {
-        ctx.fillStyle = "#c8322b";
+        ctx.fillStyle = MARK;
         var hx = Math.max(0, Math.min(COLS - 1, hit[0])), hy = Math.max(0, Math.min(ROWS - 1, hit[1]));
         ctx.fillRect(hx * C + 2, hy * C + 2, C - 4, 3); ctx.fillRect(hx * C + 2, hy * C + C - 5, C - 4, 3);
         ctx.fillRect(hx * C + 2, hy * C + 2, 3, C - 4); ctx.fillRect(hx * C + C - 5, hy * C + 2, 3, C - 4);
@@ -291,13 +310,13 @@
       stop(); state = "over"; goBtn.textContent = "Play again"; hit = at; bulges = [];
       if (score > best) { best = score; $("#sn-best").textContent = best; try { localStorage.setItem(KEY, best); } catch (e) {} }
       msg.textContent = why + " You ate " + score + ". " + say.again();
-      // The noodle blinks three times where it crashed (just the red mark under reduced motion).
+      // The noodle dims twice where it crashed (just the red mark under reduced motion).
       if (still.matches) { draw(); return; }
       var n = 0;
       blink = setInterval(function () {
         hidden = !hidden; draw();
-        if (++n >= 6) { clearInterval(blink); blink = null; hidden = false; draw(); }
-      }, 140);
+        if (++n >= 4) { clearInterval(blink); blink = null; hidden = false; draw(); }
+      }, 220);
     };
     var step = function () {
       if (queue.length) dir = queue.shift();
@@ -375,5 +394,35 @@
     new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     if (document.fonts) document.fonts.ready.then(draw);
     reset();
+  })();
+
+  // ---------------------------------------------------------------- Food News
+  // A listbox of headlines: click or arrow keys to read one, Enter or double-click to open it.
+  (function () {
+    var list = $("#nr-list");
+    if (!list) return;
+    var items = $$("[role=option]", list), at = 0;
+    var head = $("#nr-head"), meta = $("#nr-meta"), sum = $("#nr-sum"), go = $("#nr-go");
+    var pick = function (i, focus) {
+      i = Math.max(0, Math.min(items.length - 1, i));
+      items[at].setAttribute("aria-selected", "false"); items[at].tabIndex = -1;
+      at = i;
+      var li = items[i];
+      li.setAttribute("aria-selected", "true"); li.tabIndex = 0;
+      if (focus) li.focus();
+      li.scrollIntoView({ block: "nearest" });
+      head.textContent = $(".nr-title", li).textContent;
+      meta.textContent = "BBC News" + (li.dataset.date ? " \u00b7 " + li.dataset.date : "");
+      sum.textContent = li.dataset.summary || "No summary for this one. The full story is on the BBC.";
+      go.href = li.dataset.url;
+    };
+    var open = function () { window.open(items[at].dataset.url, "_blank", "noopener"); };
+    list.addEventListener("click", function (e) { var li = e.target.closest("[role=option]"); if (li) pick(items.indexOf(li), true); });
+    list.addEventListener("dblclick", function (e) { if (e.target.closest("[role=option]")) open(); });
+    list.addEventListener("keydown", function (e) {
+      var to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: items.length - 1, PageDown: at + 5, PageUp: at - 5 }[e.key];
+      if (to !== undefined) { e.preventDefault(); pick(to, true); }
+      else if (e.key === "Enter") { e.preventDefault(); open(); }
+    });
   })();
 })();

@@ -23,7 +23,8 @@ COURSE_STYLE = {  # card colour and the doodle drawn on it
 }
 
 def ticker() -> list[dict]:
-    """BBC headlines for the taskbar and news.txt: [{"title", "url"}], or one "no news" item."""
+    """BBC headlines for the taskbar ticker and Food News: [{"title", "url", "summary", "date"}],
+    or one "no news" item."""
     return news.headlines(current_app.config["NEWS_URL"]) or [{"title": "no news", "url": ""}]
 
 
@@ -60,6 +61,7 @@ def site():
     return {"site_title": current_app.config["SITE_TITLE"],
             "site_tagline": current_app.config["SITE_TAGLINE"],
             "ticker": ticker(), "menu_recipes": menu_recipes(),
+            "news_page": current_app.config["NEWS_URL"] or "https://www.bbc.co.uk/news",
             "courses": db.COURSES, "course_style": COURSE_STYLE,
             "locked": bool(current_app.config["SITE_PASSWORD"]) or security.is_private()}
 

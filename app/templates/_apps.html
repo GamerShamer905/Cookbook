@@ -1,4 +1,4 @@
-{# Windows that float over any page: the two games, and a template for recipes opened in a
+{# Windows that float over any page: the two games, Food News, and a template for recipes opened in a
    window of their own. windows.js moves, resizes, minimises and restores them, and puts them
    back where they were when you go to another page. #}
 {% macro float_bar(id, title, icon_name) -%}
@@ -54,6 +54,41 @@
     <span class="grip" data-grip aria-hidden="true"></span>
   </section>
 
+  {%- set stories = ticker|selectattr("url")|list %}
+  <section class="win float news-app" id="news" aria-labelledby="news-title" data-icon="news" data-w="680" data-h="460" hidden>
+    {{ float_bar("news", "Food News", "news") }}
+    <div class="win-body">
+      <div class="nr-bar">
+        <span class="nr-from">{{ icon("globe", 16) }}<span>Headlines from <b>BBC News</b>, food</span></span>
+        <a class="btn" href="{{ news_page }}" target="_blank" rel="noopener">All food news</a>
+      </div>
+      {% if stories %}
+      <div class="nr-panes">
+        <ul class="nr-list" role="listbox" aria-label="Headlines" id="nr-list">
+          {% for s in stories %}
+          <li role="option" id="nr-{{ loop.index0 }}" aria-selected="{{ 'true' if loop.first else 'false' }}" tabindex="{{ 0 if loop.first else -1 }}"
+              data-url="{{ s.url }}" data-date="{{ s.date }}" data-summary="{{ s.summary }}">
+            {{ icon("news", 16) }}<span class="nr-title">{{ s.title }}</span>{% if s.date %}<span class="nr-date">{{ s.date }}</span>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+        <article class="nr-read" id="nr-read" aria-live="polite">
+          <h3 id="nr-head">{{ stories[0].title }}</h3>
+          <p class="nr-meta" id="nr-meta">BBC News{% if stories[0].date %} · {{ stories[0].date }}{% endif %}</p>
+          <p class="nr-sum" id="nr-sum">{{ stories[0].summary or "No summary for this one. The full story is on the BBC." }}</p>
+          <a class="btn nr-go" id="nr-go" href="{{ stories[0].url }}" target="_blank" rel="noopener">{{ icon("globe", 16) }}Read it on BBC News</a>
+        </article>
+      </div>
+      <p class="nr-status" aria-hidden="true">{{ stories|length }} headline{{ "s" if stories|length != 1 }} · checked every half hour</p>
+      {% else %}
+      <div class="nr-empty pane">
+        <p>No headlines right now. The BBC couldn't be reached, or had nothing new. They're checked again every half hour.</p>
+      </div>
+      {% endif %}
+    </div>
+    <span class="grip" data-grip aria-hidden="true"></span>
+  </section>
+
   <template id="recipe-win">
     <section class="win float recipe-win" data-icon="doc" data-w="560" data-h="640" hidden>
       <div class="title-bar" data-drag>
@@ -69,6 +104,6 @@
       <span class="grip" data-grip aria-hidden="true"></span>
     </section>
   </template>
-  <template id="win-icons"><span data-i="g-max">{{ icon("g-max", 9) }}</span><span data-i="g-restore">{{ icon("g-restore", 8) }}</span>{% for n in ["chilli", "noodles", "doc", "cookbook"] %}<span data-i="{{ n }}">{{ icon(n, 16) }}</span>{% endfor %}</template>
+  <template id="win-icons"><span data-i="g-max">{{ icon("g-max", 9) }}</span><span data-i="g-restore">{{ icon("g-restore", 8) }}</span>{% for n in ["chilli", "noodles", "news", "doc", "cookbook"] %}<span data-i="{{ n }}">{{ icon(n, 16) }}</span>{% endfor %}</template>
 </div>
 {%- endmacro %}
