@@ -1,0 +1,74 @@
+{# Windows that float over any page: the two games, and a template for recipes opened in a
+   window of their own. windows.js moves, resizes, minimises and restores them, and puts them
+   back where they were when you go to another page. #}
+{% macro float_bar(id, title, icon_name) -%}
+<div class="title-bar" data-drag>
+  {{ icon(icon_name, 16) }}
+  <h2 class="title-text" id="{{ id }}-title">{{ title }}</h2>
+  <span class="title-btns">
+    <button type="button" class="tb" data-min aria-label="Minimise {{ title }}">{{ icon("g-min", 8) }}</button>
+    <button type="button" class="tb" data-max aria-label="Maximise {{ title }}" aria-pressed="false">{{ icon("g-max", 9) }}</button>
+    <button type="button" class="tb" data-close aria-label="Close {{ title }}">{{ icon("g-close", 8) }}</button>
+  </span>
+</div>
+{%- endmacro %}
+
+{% macro floats() -%}
+<div class="floats" id="floats">
+  <section class="win float game" id="sweeper" aria-labelledby="sweeper-title" data-icon="chilli" data-w="330" hidden>
+    {{ float_bar("sweeper", "Chilli Sweeper", "chilli") }}
+    <div class="win-body">
+      <div class="game-bar">
+        <span class="counter" title="Chillies left">{{ icon("chilli", 16) }}<b id="sw-left">10</b></span>
+        <button type="button" class="btn" id="sw-new">{{ icon("pot", 16) }}New game</button>
+        <span class="counter" title="Seconds">{{ icon("g-clock", 12) }}<b id="sw-time">0</b></span>
+      </div>
+      <div class="radio-row game-size" role="radiogroup" aria-label="Size">
+        <label><input type="radio" name="sw-size" value="easy" checked>Small kitchen</label>
+        <label><input type="radio" name="sw-size" value="big">Big kitchen</label>
+      </div>
+      <div class="sw-grid" id="sw-grid" role="group" aria-label="Kitchen floor"></div>
+      <template id="sw-art"><span data-art="flag">{{ icon("flag", 16) }}</span><span data-art="chilli">{{ icon("chilli", 16) }}</span></template>
+      <p class="game-msg" id="sw-msg" aria-live="polite">Ten chillies are hiding on the floor. Uncover every tile without touching one. Right-click, hold, or press F to flag a chilli.</p>
+    </div>
+    <span class="grip" data-grip aria-hidden="true"></span>
+  </section>
+
+  <section class="win float game" id="snake" aria-labelledby="snake-title" data-icon="noodles" data-w="400" hidden>
+    {{ float_bar("snake", "Noodle Snake", "noodles") }}
+    <div class="win-body">
+      <div class="game-bar">
+        <span class="counter" title="Score">Score <b id="sn-score">0</b></span>
+        <button type="button" class="btn" id="sn-go">Start</button>
+        <span class="counter" title="Best score">Best <b id="sn-best">0</b></span>
+      </div>
+      <canvas class="sn-board" id="sn-board" width="320" height="240" aria-label="Noodle Snake board"></canvas>
+      <p class="game-msg" id="sn-msg" aria-live="polite"></p>
+      <div class="sn-pad" aria-label="Steer">
+        <button type="button" class="btn" data-dir="up" aria-label="Up">{{ icon("g-up", 7) }}</button>
+        <button type="button" class="btn" data-dir="left" aria-label="Left">{{ icon("g-left", 4) }}</button>
+        <button type="button" class="btn" data-dir="down" aria-label="Down">{{ icon("g-down", 7) }}</button>
+        <button type="button" class="btn" data-dir="right" aria-label="Right">{{ icon("g-right", 4) }}</button>
+      </div>
+    </div>
+    <span class="grip" data-grip aria-hidden="true"></span>
+  </section>
+
+  <template id="recipe-win">
+    <section class="win float recipe-win" data-icon="doc" data-w="560" data-h="640" hidden>
+      <div class="title-bar" data-drag>
+        {{ icon("doc", 16) }}
+        <h2 class="title-text"></h2>
+        <span class="title-btns">
+          <button type="button" class="tb" data-min aria-label="Minimise">{{ icon("g-min", 8) }}</button>
+          <button type="button" class="tb" data-max aria-label="Maximise" aria-pressed="false">{{ icon("g-max", 9) }}</button>
+          <button type="button" class="tb" data-close aria-label="Close">{{ icon("g-close", 8) }}</button>
+        </span>
+      </div>
+      <div class="win-body"><iframe class="frame" title=""></iframe></div>
+      <span class="grip" data-grip aria-hidden="true"></span>
+    </section>
+  </template>
+  <template id="win-icons"><span data-i="g-max">{{ icon("g-max", 9) }}</span><span data-i="g-restore">{{ icon("g-restore", 8) }}</span>{% for n in ["chilli", "noodles", "doc", "cookbook"] %}<span data-i="{{ n }}">{{ icon(n, 16) }}</span>{% endfor %}</template>
+</div>
+{%- endmacro %}

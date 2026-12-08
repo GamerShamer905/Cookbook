@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 from datetime import datetime
 
 from flask import (Blueprint, abort, current_app, redirect, render_template, request,
@@ -27,7 +28,7 @@ def ticker() -> list[dict]:
 
 
 def menu_recipes() -> list[dict]:
-    """Every recipe, for the Start menu's Find box. Empty while the site is locked to this visitor."""
+    """Every recipe, for the Search bar's dropdown. Empty while the site is locked to this visitor."""
     if not security.is_unlocked():
         return []
     return [{"title": r["title"], "slug": r["slug"], "course": r["course"],
@@ -65,12 +66,46 @@ def site():
 
 @bp.route("/")
 def index():
-    recipes = [decorate(r) for r in db.all_recipes()]
+    q = request.args.get("q", "").strip()[:80]
+    course = request.args.get("course", "")
+    words = q.lower().split()
+    recipes = []
+    for r in sorted(db.all_recipes(), key=lambda r: r["created_at"], reverse=True):
+        r = listed(r)
+        r["hidden"] = not matches(r, words, course)
+        r["hit"] = ingredient_hit(r, words) if words and not r["hidden"] else ""
+        recipes.append(r)
     used = [c for c in db.COURSES if any(r["course"] == c for r in recipes)]
-    latest = sorted(recipes, key=lambda r: r["created_at"], reverse=True)[:6]
-    placeholders = 3 if not recipes else 0  # empty "coming soon" folders while there are no recipes
-    return render_template("index.html", recipes=recipes, used=used, latest=latest,
-                           placeholders=placeholders)
+    course = course if course in used else ""
+    shown = sum(1 for r in recipes if not r["hidden"])
+    return render_template("index.html", recipes=recipes, used=used, q=q, course=course, shown=shown)
+
+
+def listed(r: dict) -> dict:
+    """A recipe as a search result: what to show, and what to search."""
+    r = decorate(r)
+    ings = [ln.strip() for ln in r["ingredients"].splitlines() if ln.strip() and not ln.strip().startswith("#")]
+    first = next((p.strip() for p in re.split(r"\n\s*\n", r["intro"] or "") if p.strip()), "")
+    blurb = text.plain(first)
+    if len(blurb) > 150:
+        blurb = blurb[:150].rsplit(" ", 1)[0] + "..."
+    return dict(r, blurb=blurb, ings="\n".join(text.plain(i) for i in ings),
+                search=" ".join([r["title"], r["course"], r["cuisine"], " ".join(ings)]).lower())
+
+
+def matches(r: dict, words: list[str], course: str) -> bool:
+    if course and r["course"] != course:
+        return False
+    return all(w in r["search"] for w in words)
+
+
+def ingredient_hit(r: dict, words: list[str]) -> str:
+    """The first ingredient line a search word is in, when the title doesn't explain the match."""
+    title = r["title"].lower()
+    for line in r["ings"].splitlines():
+        if any(w in line.lower() and w not in title for w in words):
+            return line
+    return ""
 
 
 @bp.route("/r/<slug>")
@@ -81,7 +116,7 @@ def recipe(slug):
     r = decorate(r)
     everything = db.all_recipes()
     links = links_map(everything)
-    more = [decorate(x) for x in everything if x["course"] == r["course"] and x["id"] != r["id"]]
+    more = [listed(x) for x in everything if x["course"] == r["course"] and x["id"] != r["id"]]
     random.shuffle(more)
     return render_template(
         "recipe.html", r=r,
@@ -90,6 +125,7 @@ def recipe(slug):
         method=text.items(r["method"], "method", links),
         tips=text.paragraphs(r["tips"], links),
         more=more[:3], jsonld=_jsonld(r),
+        embed=request.args.get("embed") == "1",
     )
 
 
@@ -110,6 +146,12 @@ def _jsonld(r) -> str:
             data[key] = f"PT{m}M"
     data = {k: v for k, v in data.items() if v}
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
+@bp.route("/desktop")
+def desktop():
+    """What's left when you close the cookbook: the desktop, with two games."""
+    return render_template("desktop.html")
 
 
 @bp.route("/terms")

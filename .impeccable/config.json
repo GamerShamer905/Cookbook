@@ -1,0 +1,213 @@
+{
+  "hook": {
+    "enabled": true,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
+  },
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/01-seed-packets.html"
+        ],
+        "createdAt": "2026-12-08T04:31:06.148Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/02-index-cards.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.001Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/03-exercise-book.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.014Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/04-pack-label.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.028Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/05-chalkboard.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.040Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/06-paperbacks.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.051Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/07-transit-map.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.063Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/08-tab-manual.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.074Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/09-cooking-score.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.085Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/10-title-wall.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.098Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/11-catalogue.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.116Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/12-specimen.html"
+        ],
+        "createdAt": "2026-12-08T04:32:20.131Z",
+        "reason": "intentional: user asked for 12 different mockup worlds, each with its own fonts; DESIGN.md covers the live Win98 site only"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/index.html"
+        ],
+        "createdAt": "2026-12-08T04:40:57.714Z",
+        "reason": "intentional: index page for the 12 mockup worlds, not the live site"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "design-mockups/fonts/fonts.css"
+        ],
+        "createdAt": "2026-12-08T04:44:45.250Z",
+        "reason": "intentional: font-face list for the 12 mockup worlds, each with its own type"
+      },
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "files": [
+          "design-mockups/fonts/fonts.css"
+        ],
+        "createdAt": "2026-12-08T04:44:45.265Z",
+        "reason": "intentional: mockup font choice (Fraunces variable weight drives the specimen mockup)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "design-mockups/fonts/fonts.css"
+        ],
+        "createdAt": "2026-12-08T04:44:45.279Z",
+        "reason": "intentional: mockup font choice (Fraunces variable weight drives the specimen mockup)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "files": [
+          "design-mockups/fonts/fonts.css"
+        ],
+        "createdAt": "2026-12-08T04:44:45.293Z",
+        "reason": "intentional: mockup font choice (Fraunces variable weight drives the specimen mockup)"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "design-mockups/09-cooking-score.html"
+        ],
+        "createdAt": "2026-12-08T04:44:45.306Z",
+        "reason": "intentional mockup font choice"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "files": [
+          "design-mockups/09-cooking-score.html"
+        ],
+        "createdAt": "2026-12-08T04:44:45.320Z",
+        "reason": "intentional mockup font choice"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "files": [
+          "design-mockups/index.html"
+        ],
+        "createdAt": "2026-12-08T04:44:45.334Z",
+        "reason": "intentional mockup font choice"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "files": [
+          "design-mockups/index.html"
+        ],
+        "createdAt": "2026-12-08T04:44:45.348Z",
+        "reason": "intentional mockup font choice"
+      },
+      {
+        "rule": "overused-font",
+        "value": "fraunces",
+        "files": [
+          "design-mockups/12-specimen.html"
+        ],
+        "createdAt": "2026-12-08T04:44:45.362Z",
+        "reason": "intentional: the specimen mockup is built on Fraunces variable weight"
+      }
+    ]
+  }
+}

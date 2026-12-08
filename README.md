@@ -120,7 +120,7 @@ All the data is in the `cookbook-data` volume. To copy it out:
 docker run --rm -v cookbook_cookbook-data:/data -v "$PWD":/backup alpine tar czf /backup/cookbook-backup.tgz -C /data .
 ```
 
-To get one recipe as Markdown, open it in `/admin` and use the `.md` link.
+To get one recipe as Markdown, open it and use **Save .md** (or File > Save as Markdown); it downloads from `/r/<slug>.md` with the photos linked from the site. File > Export cookbook for Obsidian (`/export/obsidian.zip`) downloads every recipe as an Obsidian vault: an index note, one note per recipe with working `[[links]]` between them, and the photos in a `Photos` folder.
 
 ## Developing
 

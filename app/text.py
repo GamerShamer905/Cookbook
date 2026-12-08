@@ -39,6 +39,13 @@ def inline(text: str, links: dict | None = None) -> Markup:
     return Markup(html)
 
 
+def plain(text: str) -> str:
+    """Inline markup removed: [[Recipe]] and [text](url) keep their words, ** and * go."""
+    text = _LINK.sub(lambda m: (m.group(2) or m.group(1)).strip(), text or "")
+    text = _URL.sub(r"\1", text)
+    return re.sub(r"\*\*?(.+?)\*\*?", r"\1", text).strip()
+
+
 def paragraphs(text: str, links=None) -> list[Markup]:
     paras = [p.strip() for p in re.split(r"\n\s*\n", text or "") if p.strip()]
     out = []
@@ -205,11 +212,18 @@ def parse_markdown(text: str) -> dict:
     return fields
 
 
-def to_markdown(r: dict) -> str:
-    """The inverse of parse_markdown, for export and backups."""
+def to_markdown(r: dict, extra: dict | None = None, top: str = "") -> str:
+    """The inverse of parse_markdown, for export and backups.
+
+    extra adds frontmatter keys after the recipe's own (parse_markdown ignores unknown keys);
+    top goes straight after the frontmatter, for example a photo embed.
+    """
     front = {k: r.get(k) for k in ("title", "course", "cuisine", "serves", "prep", "cook",
                                     "difficulty", "source", "credit") if r.get(k)}
+    front.update(extra or {})
     out = ["---", yaml.safe_dump(front, sort_keys=False, allow_unicode=True).strip(), "---", ""]
+    if top:
+        out += [top, ""]
     if r.get("intro"):
         out += [r["intro"], ""]
 

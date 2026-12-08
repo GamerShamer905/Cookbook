@@ -96,11 +96,11 @@ def init_app(app):
     def headers(resp):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("Referrer-Policy", "same-origin")
-        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")  # recipes open in windows on the site itself
         resp.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-            "script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+            "script-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
         )
         locked = request.endpoint != "static" and (current_app.config["SITE_PASSWORD"] or is_private())
         if locked or request.blueprint == "admin":

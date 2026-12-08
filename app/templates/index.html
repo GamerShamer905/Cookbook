@@ -1,91 +1,33 @@
 {% extends "base.html" %}
-{% from "_win.html" import window %}
+{% from "_win.html" import browser, result with context %}
+{% block title %}{% if q %}{{ q }} · {% endif %}{{ site_title }}{% endblock %}
 {% block body_class %}home{% endblock %}
+{% block task_icon %}{{ icon("cookbook", 16) }}{% endblock %}
 {% block content %}
-<div class="desk-grid">
-  <div class="desk-icons" aria-label="Desktop shortcuts">
-    <a class="desk-icon" href="#recipes">{{ icon("folder", 48) }}<span>Recipes</span></a>
-    <a class="desk-icon" href="#news">{{ icon("notepad", 48) }}<span>news.txt</span></a>
-    <a class="desk-icon" href="{{ url_for('views.surprise') }}">{{ icon("dice", 48) }}<span>Surprise me</span></a>
-    <a class="desk-icon" href="{{ url_for('views.terms') }}">{{ icon("doc", 48) }}<span>Terms</span></a>
-  </div>
+{% set status %}
+  <span id="count">{{ shown }} recipe{{ '' if shown == 1 else 's' }}</span>
+{% endset %}
+{% call browser(site_title, "cookbook", status=status, q=q, course=course) %}
+<div class="page">
+  <header class="page-head">
+    <h1>{{ site_title }}</h1>
+    <p class="lede">Recipes I love, and want to share with you.</p>
+  </header>
 
-  {% call window("Welcome", "cookbook", id="welcome", cls="span-7", heading="p") %}
-  <div class="welcome">
-    <div class="welcome-mark">{{ icon("cookbook", 72) }}</div>
-    <div>
-      <h1>Welcome to <b>{{ site_title }}</b></h1>
-      <p class="lede">Recipes I love, and want to share with you.</p>
-      <p class="help">Tick off ingredients as you go, change how many it serves, and turn on cook mode to keep your screen awake. Find anything from the Start menu.</p>
-      <div class="btn-row">
-        <a class="btn default" href="#recipes">{{ icon("folder", 16) }}Open recipes</a>
-        <a class="btn" href="{{ url_for('views.surprise') }}">{{ icon("dice", 16) }}Surprise me</a>
-        <button class="btn" type="button" data-open-start>{{ icon("find", 16) }}Find...</button>
-      </div>
-    </div>
-  </div>
-  {% endcall %}
 
-  {% call window("news.txt - Notepad", "notepad", id="news", cls="span-5") %}
-  <div class="pane notepad">
-    <ul>
-      {% for t in ticker[:6] %}
-      <li>{% if t.url %}<a href="{{ t.url }}" rel="noopener" target="_blank">{{ t.title }}</a>{% else %}{{ t.title }}{% endif %}</li>
-      {% endfor %}
-    </ul>
-    {% if ticker[0].url %}<p class="from">Food headlines from BBC News. They open on the BBC.</p>{% endif %}
-  </div>
-  {% endcall %}
+  <p class="found" id="found" aria-live="polite">
+    {%- if not recipes %}No recipes yet. The first ones are being written, so they're coming soon.
+    {%- else %}{{ shown }} recipe{{ '' if shown == 1 else 's' }}{% if course %} in {{ course }}{% endif %}{% if q %} with <b>{{ q }}</b>{% elif not course %}, newest first{% endif %}{% endif -%}
+  </p>
 
-  {% call window("Recipes", "folder", id="recipes", cls="span-12") %}
-  <div class="address">
-    <span>Address</span>
-    <span class="field">{{ icon("folder", 16) }}<span class="addr-crumb">C:\{{ site_title|replace(" ", "") }}\Recipes</span></span>
-  </div>
-  {% if used %}
-  <div class="tabs" role="group" aria-label="Filter by course">
-    <button type="button" class="tab chip on" data-course="" aria-pressed="true">All</button>
-    {% for c in used %}
-    <button type="button" class="tab chip" data-course="{{ c }}" aria-pressed="false"><b class="dot c-{{ course_style[c][0] }}"></b>{{ c }}</button>
-    {% endfor %}
-  </div>
-  {% endif %}
-  <div class="field icons" id="shelf">
-    {% for r in recipes %}
-    <a class="ico" href="{{ url_for('views.recipe', slug=r.slug) }}" data-course="{{ r.course }}">
-      {% if r.cover %}<img class="ico-thumb" src="{{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy">
-      {% else %}{{ icon("folder", 56) }}{% endif %}
-      <span class="ico-label">{{ r.title }}</span>
-    </a>
-    {% endfor %}
-    {% for _ in range(placeholders) %}
-    <span class="ico ghost" aria-hidden="true">{{ icon("folder-empty", 56) }}<span class="ico-label">Coming soon</span></span>
-    {% endfor %}
-  </div>
-  <p class="empty" id="none" hidden>Nothing in that course yet. Maybe try a different kitchen.</p>
-  <div class="status-bar">
-    <span id="count">{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span>
-    <span>{% if not recipes %}The first recipes are being written.{% else %}Open a folder to start cooking.{% endif %}</span>
-  </div>
-  {% endcall %}
+  <ol class="results" id="results">
+    {% for r in recipes %}{{ result(r) }}{% endfor %}
+  </ol>
 
-  {% if latest %}
-  {% call window("Recently added", "doc", id="latest", cls="span-12") %}
-  <div class="field">
-    <table class="details">
-      <thead><tr><th scope="col">Name</th><th scope="col" class="hide-sm">Course</th><th scope="col" class="right">Added</th></tr></thead>
-      <tbody>
-        {% for r in latest %}
-        <tr>
-          <td><a class="name" href="{{ url_for('views.recipe', slug=r.slug) }}">{{ icon("doc", 16) }}{{ r.title }}</a></td>
-          <td class="hide-sm">{{ r.course }}</td>
-          <td class="right">{{ r.added }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="nothing" id="nothing"{% if shown or not recipes %} hidden{% endif %}>
+    <p id="widen"{% if not course %} hidden{% endif %}>Nothing in <span id="widen-course">{{ course }}</span> has that in it. <a href="{{ url_for('views.index', q=q or None) }}" id="widen-link">Search every course</a></p>
+    <p id="narrow"{% if course %} hidden{% endif %}>Nothing here has that in it. Try one word, like an ingredient, or <a href="{{ url_for('views.surprise') }}">open one at random</a>.</p>
   </div>
-  {% endcall %}
-  {% endif %}
 </div>
+{% endcall %}
 {% endblock %}

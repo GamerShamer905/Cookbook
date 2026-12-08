@@ -119,7 +119,7 @@ def test_minutes():
 
 def test_empty_front_page(client):
     html = client.get("/").get_data(as_text=True)
-    assert "Coming soon" in html and "0 recipes" in html
+    assert "coming soon" in html and "0 recipes" in html
 
 
 def test_api_needs_token(client):
@@ -301,11 +301,87 @@ def test_credit_field_and_terms_page(client):
     assert "<u>T</u>erms &amp; credits" in client.get("/").get_data(as_text=True)
 
 
+def test_search_from_the_front_page(client):
+    assert api_post(client).status_code in (200, 201)
+    html = client.get("/?q=lemon").get_data(as_text=True)
+    assert "1 recipe with <b>lemon</b>" in html and 'value="lemon"' in html
+    html = client.get("/?q=caviar").get_data(as_text=True)
+    assert "0 recipes with <b>caviar</b>" in html and 'id="nothing" hidden' not in html
+    assert "1 recipe in Baking" in client.get("/?course=Baking").get_data(as_text=True)
+    assert "0 recipes in Mains" not in client.get("/?course=Mains").get_data(as_text=True)  # unused course: show all
+
+
 def test_start_menu_and_user_switch(client, app):
     assert api_post(client).status_code in (200, 201)
     html = app.test_client().get("/").get_data(as_text=True)
-    assert 'id="find"' in html and 'data-search="lemon drizzle cake' in html
+    assert 'id="q"' in html and 'data-search="lemon drizzle cake' in html and "<u>F</u>ind a recipe" in html
     assert ">cook</span>" in html and "Switch to <u>c</u>hef" in html
     login(client)
     html = client.get("/").get_data(as_text=True)
     assert ">chef</span>" in html and "Log Off chef" in html
+
+
+# ---- exports
+
+def test_recipe_markdown_export(client):
+    assert api_post(client, photos=[jpeg()]).status_code in (200, 201)
+    r = client.get("/r/lemon-drizzle-cake.md")
+    assert r.status_code == 200 and r.mimetype == "text/markdown"
+    body = r.get_data(as_text=True)
+    assert 'filename="Lemon Drizzle Cake.md"' in r.headers["Content-Disposition"]
+    assert "url: http://localhost/r/lemon-drizzle-cake" in body and "![Lemon Drizzle Cake](http://localhost/media/" in body
+    back = text.parse_markdown(body)
+    assert back["title"] == "Lemon Drizzle Cake" and "225g softened butter" in back["ingredients"]
+    assert client.get("/r/nope.md").status_code == 404
+
+
+def test_obsidian_export(client):
+    import io, zipfile
+    assert api_post(client, photos=[jpeg(), jpeg()]).status_code in (200, 201)
+    curd = RECIPE_MD.replace("Lemon Drizzle Cake", "Lemon Curd? Quick").replace("Uses [[Lemon Curd]]", "For [[Lemon Drizzle Cake]], or more [[Lemon Curd? Quick]]")
+    assert api_post(client, md=curd).status_code in (200, 201)
+    r = client.get("/export/obsidian.zip")
+    assert r.status_code == 200
+    z = zipfile.ZipFile(io.BytesIO(r.data))
+    names = z.namelist()
+    assert "The Cookbook/The Cookbook.md" in names
+    assert "The Cookbook/Photos/lemon-drizzle-cake-1.jpg" in names and "The Cookbook/Photos/lemon-drizzle-cake-2.jpg" in names
+    cake = z.read("The Cookbook/Recipes/Lemon Drizzle Cake.md").decode()
+    assert "![[lemon-drizzle-cake-1.jpg]]" in cake and "![[lemon-drizzle-cake-2.jpg]]" in cake
+    assert "[[Lemon Curd Quick|Lemon Curd]]" not in cake  # no such recipe title, left alone
+    assert "[[Lemon Curd]]" in cake and "Part of [[The Cookbook]]" in cake
+    assert "The Cookbook/Recipes/Lemon Curd Quick.md" in names  # "?" can't be in a file name
+    curd_note = z.read("The Cookbook/Recipes/Lemon Curd Quick.md").decode()
+    assert "[[Lemon Drizzle Cake]]" in curd_note and "[[Lemon Curd Quick|Lemon Curd? Quick]]" in curd_note
+    index = z.read("The Cookbook/The Cookbook.md").decode()
+    assert "- [[Lemon Curd Quick]]" in index and "- [[Lemon Drizzle Cake]]" in index
+
+
+def test_closing_the_cookbook_shows_the_desktop(client):
+    home = client.get("/").get_data(as_text=True)
+    assert 'href="/desktop"' in home and "Close The Cookbook" in home
+    r = client.get("/desktop")
+    assert r.status_code == 200
+    page = r.get_data(as_text=True)
+    for bit in ('id="sweeper"', 'id="snake"', 'data-open="sweeper"', 'data-open="snake"', "js/games.js", "/export/obsidian.zip"):
+        assert bit in page
+
+
+def test_recipe_opens_in_a_window_of_its_own(client):
+    assert api_post(client).status_code in (200, 201)
+    page = client.get("/").get_data(as_text=True)
+    assert 'data-newwin="lemon-drizzle-cake"' in page and 'id="floats"' in page and "js/windows.js" in page
+    r = client.get("/r/lemon-drizzle-cake?embed=1")
+    framed = r.get_data(as_text=True)
+    assert r.status_code == 200 and "embed-view" in framed and '<base target="_top">' in framed
+    assert 'class="taskbar"' not in framed and 'id="floats"' not in framed
+    assert r.headers["X-Frame-Options"] == "SAMEORIGIN"
+    assert "frame-ancestors 'self'" in r.headers["Content-Security-Policy"]
+
+
+def test_obsidian_export_is_reused_until_a_recipe_changes(client):
+    assert api_post(client).status_code in (200, 201)
+    a = client.get("/export/obsidian.zip")
+    b = client.get("/export/obsidian.zip")
+    assert a.status_code == b.status_code == 200 and a.data == b.data
+    assert "private" in a.headers["Cache-Control"]

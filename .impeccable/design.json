@@ -1,22 +1,22 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T10:58:43+00:00",
+  "generatedAt": "2026-12-08T06:52:20+00:00",
   "title": "Design System: The Cookbook",
   "extensions": {
     "colorMeta": {
       "desk": {
         "role": "neutral",
         "displayName": "Desktop Teal",
-        "dark": "#0d2a2c"
+        "dark": "#0e5556"
       },
       "face": {
         "role": "neutral",
         "displayName": "Button Face",
-        "dark": "#3a3b42",
+        "dark": "#45464c",
         "tonalRamp": [
           "#0a0a0a",
-          "#22232a",
-          "#3a3b42",
+          "#26272b",
+          "#45464c",
           "#808080",
           "#c0c0c0",
           "#dfdfdf",
@@ -26,42 +26,42 @@
       "bevel-hi": {
         "role": "neutral",
         "displayName": "Bevel Highlight",
-        "dark": "#6e7080"
+        "dark": "#8b8d97"
       },
       "bevel-lite": {
         "role": "neutral",
         "displayName": "Bevel Light",
-        "dark": "#54565f"
+        "dark": "#5c5e66"
       },
       "bevel-shade": {
         "role": "neutral",
         "displayName": "Bevel Shadow",
-        "dark": "#22232a"
+        "dark": "#26272b"
       },
       "bevel-dark": {
         "role": "neutral",
         "displayName": "Bevel Dark",
-        "dark": "#050507"
+        "dark": "#08080a"
       },
       "field": {
         "role": "neutral",
         "displayName": "Field White",
-        "dark": "#1c1d22"
+        "dark": "#1c1d21"
       },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
-        "dark": "#eceef3"
+        "dark": "#eef0f4"
       },
       "ink-soft": {
         "role": "neutral",
         "displayName": "Soft Ink",
-        "dark": "#d4d7e0"
+        "dark": "#d6d9e1"
       },
       "muted": {
         "role": "neutral",
         "displayName": "Muted",
-        "dark": "#b4b8c4"
+        "dark": "#b9bdc8"
       },
       "done": {
         "role": "neutral",
@@ -70,25 +70,28 @@
       },
       "title-navy": {
         "role": "primary",
-        "displayName": "Title Navy"
+        "displayName": "Title Navy",
+        "dark": "#0b2a8f"
       },
       "title-blue": {
         "role": "primary",
-        "displayName": "Title Blue"
+        "displayName": "Title Blue",
+        "dark": "#2b8ad8"
       },
       "select": {
         "role": "primary",
-        "displayName": "Selection Navy"
+        "displayName": "Selection Navy",
+        "dark": "#2f5bc4"
       },
       "tip": {
         "role": "secondary",
         "displayName": "Tooltip Yellow",
-        "dark": "#3b3820"
+        "dark": "#3d3514"
       },
       "tip-ink": {
         "role": "secondary",
         "displayName": "Tooltip Ink",
-        "dark": "#f4efcf"
+        "dark": "#fbf2c9"
       },
       "folder": {
         "role": "secondary",
@@ -97,28 +100,38 @@
       "link": {
         "role": "primary",
         "displayName": "Link Blue",
-        "dark": "#8fb8ff"
+        "dark": "#9cc2ff"
       },
       "visited": {
         "role": "primary",
         "displayName": "Visited Purple",
-        "dark": "#c9a6ff"
+        "dark": "#cdb0ff"
       },
       "accent": {
         "role": "primary",
         "displayName": "Accent",
-        "dark": "#6fb0ff"
+        "dark": "#7fb6ff"
       },
       "error": {
         "role": "tertiary",
         "displayName": "Error Red",
         "dark": "#ff8a80"
+      },
+      "tip-edge": {
+        "role": "secondary",
+        "displayName": "Tooltip Edge",
+        "dark": "#9a8536"
+      },
+      "title-off": {
+        "role": "neutral",
+        "displayName": "Inactive Title",
+        "dark": "#34353b"
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Recipe title; Welcome heading at clamp(30px, 4vw, 44px)."
+        "purpose": "Recipe title; the front-page heading at clamp(34px, 4.6vw, 52px)."
       },
       "headline": {
         "displayName": "Headline",
@@ -174,20 +187,48 @@
     ],
     "motion": [
       {
-        "name": "start-unroll",
-        "value": "0.26s cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Start menu clip reveal upward; off under reduced motion."
+        "name": "window-zoom",
+        "value": "240ms cubic-bezier(0.3, 0, 0.2, 1); 200ms to minimise",
+        "purpose": "A navy title bar flies between an icon or taskbar button and the window it opens, minimises or restores; off under reduced motion."
+      },
+      {
+        "name": "menu-slide",
+        "value": "Start 0.22s up, browser menus 0.16s down, cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Menus slide out of what opened them, clipped at that edge; close instantly; off under reduced motion."
+      },
+      {
+        "name": "page-paint",
+        "value": "0.42s, six bands (steps)",
+        "purpose": "Cross-document view transition: the browser chrome stays and the new page paints in from the top; a 120ms fade under reduced motion."
       },
       {
         "name": "ticker-crawl",
         "value": "80s linear infinite",
         "purpose": "Taskbar headline marquee; pauses on hover/focus; off under reduced motion."
+      },
+      {
+        "name": "throbber",
+        "value": "0.3s steps, two frames",
+        "purpose": "Cookbook flips open and shut while a search or page loads; off under reduced motion."
+      },
+      {
+        "name": "status-meter",
+        "value": "1.4s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Status-bar progress meter fills to 85% while the next page loads; instant under reduced motion."
       }
     ],
     "breakpoints": [
       {
+        "name": "ultrawide",
+        "value": "1800px"
+      },
+      {
         "name": "tablet",
         "value": "1000px"
+      },
+      {
+        "name": "desktop-windows",
+        "value": "760px"
       },
       {
         "name": "phone",
@@ -229,11 +270,25 @@
       "css": ".ds-field { background: var(--field, #fff); color: var(--ink, #000); border: 0; border-radius: 0; box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--shade), inset -2px -2px var(--lite), inset 2px 2px var(--dark); padding: 6px 8px; min-height: 30px; font: 400 16px \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-field:focus-visible { outline: 1px dotted var(--ink, #000); outline-offset: -5px; }"
     },
     {
-      "name": "Course Tabs",
+      "name": "Bookmarks Bar",
       "kind": "chip",
-      "description": "Explorer course filter; the selected tab rises and joins the pane.",
-      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-on\">All</button><button class=\"ds-tab\"><b class=\"ds-dot\" style=\"background:#e0603a\"></b>Mains</button></div>",
-      "css": ".ds-tabs { display: flex; padding-left: 4px; } .ds-tab { border: 0; background: var(--face, #c0c0c0); color: var(--ink, #000); padding: 5px 12px 4px; margin-top: 3px; font: 400 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; display: inline-flex; align-items: center; gap: 6px; box-shadow: inset 1px 1px var(--hi, #fff), inset -1px 0 var(--dark, #0a0a0a), inset -2px 0 var(--shade, #808080), inset 2px 2px var(--lite, #dfdfdf); cursor: pointer; } .ds-tab.ds-on { margin-top: 0; padding-bottom: 7px; } .ds-tab:focus-visible { outline: 1px dotted var(--ink, #000); outline-offset: -4px; } .ds-dot { width: 8px; height: 8px; box-shadow: inset 0 0 0 1px #0a0a0a; }"
+      "description": "Course filter under the browser's Search bar: small flat buttons with a course dot; the current one is bold, pressed and checker-filled.",
+      "html": "<nav class=\"ds-bm\"><a aria-current=\"true\">All</a><a href=\"#\"><b class=\"ds-dot\" style=\"background:#e0603a\"></b>Mains</a><a href=\"#\"><b class=\"ds-dot\" style=\"background:#6b8f3a\"></b>Sides</a></nav>",
+      "css": ".ds-bm { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--face, #c0c0c0); font: 400 14px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-bm a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; color: var(--ink, #000); text-decoration: none; } .ds-bm a:hover { box-shadow: inset 1px 1px var(--hi, #fff), inset -1px -1px var(--shade, #808080); } .ds-bm a[aria-current] { font-weight: 700; box-shadow: inset 1px 1px var(--shade, #808080), inset -1px -1px var(--hi, #fff); background: repeating-conic-gradient(var(--face, #c0c0c0) 0 25%, var(--hi, #fff) 0 50%) 0 0 / 2px 2px; } .ds-dot { width: 9px; height: 9px; box-shadow: inset 0 0 0 1px #0a0a0a; }"
+    },
+    {
+      "name": "Menu",
+      "kind": "menu",
+      "description": "Win98 menu from the browser's menu bar: the open title presses in, the list is raised with the window drop, rows highlight navy.",
+      "html": "<div class=\"ds-menu\"><span class=\"ds-mt\">File</span><div class=\"ds-ml\"><a href=\"#\">Save as Markdown</a><a href=\"#\">Export cookbook for Obsidian</a><i></i><a href=\"#\">Close</a></div></div>",
+      "css": ".ds-menu { display: inline-block; font: 400 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; background: var(--face, #c0c0c0); padding: 2px; } .ds-mt { display: inline-block; padding: 4px 9px; box-shadow: inset 1px 1px var(--shade, #808080), inset -1px -1px var(--hi, #fff); } .ds-ml { display: flex; flex-direction: column; min-width: 250px; padding: 3px; margin-top: 1px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf, 3px 4px 10px rgba(0,0,0,.3); } .ds-ml a { padding: 6px 22px 6px 32px; color: var(--ink, #000); text-decoration: none; } .ds-ml a:hover { background: #000080; color: #fff; } .ds-ml i { height: 2px; margin: 3px 2px; box-shadow: inset 0 1px #808080, inset 0 -1px #fff; }"
+    },
+    {
+      "name": "Browser Toolbar Button",
+      "kind": "button",
+      "description": "Flat toolbar button in the browser window: 24px icon over a 14px pixel label, rises on hover, presses on click.",
+      "html": "<div class=\"ds-nav\"><a class=\"ds-nb\" href=\"#\">Back</a><a class=\"ds-nb\" href=\"#\">Home</a><button class=\"ds-nb\" aria-pressed=\"true\">Cook mode</button></div>",
+      "css": ".ds-nav { display: flex; gap: 2px; padding: 3px; background: var(--face, #c0c0c0); } .ds-nb { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 64px; padding: 5px 6px 4px; border: 0; background: none; color: var(--ink, #000); font: 400 14px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; text-decoration: none; cursor: pointer; } .ds-nb:hover { box-shadow: inset 1px 1px var(--hi, #fff), inset -1px -1px var(--shade, #808080); } .ds-nb:active, .ds-nb[aria-pressed=true] { box-shadow: inset 1px 1px var(--shade, #808080), inset -1px -1px var(--hi, #fff); } .ds-nb[aria-pressed=true] { background: repeating-conic-gradient(var(--face, #c0c0c0) 0 25%, var(--hi, #fff) 0 50%) 0 0 / 2px 2px; }"
     },
     {
       "name": "Start Menu Item",
@@ -242,6 +297,13 @@
       "description": "Start menu row; navy fill on hover and focus.",
       "html": "<ul class=\"ds-menu\"><li><a href=\"#\">Recipes</a></li><li><a href=\"#\">Surprise me</a></li><li class=\"ds-sep\"></li><li><a href=\"#\">Switch to chef...</a></li></ul>",
       "css": ".ds-menu { list-style: none; margin: 0; padding: 3px; width: 260px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); } .ds-menu a { display: block; padding: 7px 12px; color: var(--ink, #000); text-decoration: none; font: 400 17px/1.1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-menu a:hover, .ds-menu a:focus-visible { background: var(--select, #000080); color: var(--select-ink, #fff); outline: none; } .ds-sep { height: 2px; margin: 4px; box-shadow: inset 0 1px var(--shade, #808080), inset 0 -1px var(--hi, #fff); }"
+    },
+    {
+      "name": "Sweeper Tile",
+      "kind": "game",
+      "description": "Chilli Sweeper tile: 24px raised square; opened tiles go flat on the field colour with classic number colours.",
+      "html": "<div class=\"ds-sw\"><button class=\"ds-t\"></button><button class=\"ds-t o n1\">1</button><button class=\"ds-t o n2\">2</button><button class=\"ds-t o n3\">3</button><button class=\"ds-t o\"></button></div>",
+      "css": ".ds-sw { display: inline-grid; grid-template-columns: repeat(5, 24px); padding: 3px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a; } .ds-t { width: 24px; height: 24px; border: 0; padding: 0; background: var(--face, #c0c0c0); font: 700 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf; } .ds-t.o { background: var(--field, #fff); box-shadow: inset 1px 1px #dfdfdf; } .n1 { color: #0000d0; } .n2 { color: #00701a; } .n3 { color: #c8322b; }"
     },
     {
       "name": "Note Pane",
@@ -291,7 +353,8 @@
       "Do use the raised, sunken and pressed bevels for every surface state.",
       "Do draw new icons as text grids in app/icons.py with the existing palette.",
       "Do keep recipe text in Atkinson Hyperlegible at 17px or larger.",
-      "Do keep motion to the Start menu unroll and the ticker crawl, both off under reduced motion."
+      "Do keep motion to the Start menu unroll, the ticker crawl, the throbber and the status meter, all off under reduced motion.",
+      "Do keep new games food-themed and our own, drawn with the pixel icons and bevels."
     ],
     "donts": [
       "Don't round corners (radios aside) or add soft shadows beyond the window drop; depth is the bevel.",

@@ -1,4 +1,5 @@
-// The Cookbook: theme toggle, Start menu and Find, window buttons, clock, course tabs, and the recipe tools
+// The Cookbook: theme toggle, Start menu, the browser (Search bar, Back, throbber), window buttons, clock,
+// front-page search, and the recipe tools
 // (ticked ingredients, done steps, servings scaler, cook mode, print).
 (function () {
   "use strict";
@@ -14,7 +15,10 @@
     b.addEventListener("click", function () {
       var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
-      try { localStorage.setItem("theme", next); } catch (e) {}
+      var device = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      try {
+        if (next === device) sessionStorage.removeItem("theme"); else sessionStorage.setItem("theme", next);
+      } catch (e) {}
     });
   });
 
@@ -23,63 +27,217 @@
     f.addEventListener("submit", function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   });
 
-  // ---- Start menu: opens from the cookbook button, Find filters every recipe
-  var startMenu = $("#start"), find = $("#find"), results = $("#find-results");
-  var openStart = function (focusFind) {
-    if (!startMenu) return;
-    startMenu.open = true;
-    if (focusFind && find) find.focus();
-  };
+  // ---- Start menu, and getting to the Search bar from anywhere ("/" or Start > Find)
+  var startMenu = $("#start"), q = $("#q");
   var closeStart = function (refocus) {
     if (!startMenu || !startMenu.open) return;
     startMenu.open = false;
     if (refocus) $("summary", startMenu).focus();
+  };
+  var toSearch = function () {
+    if (!q) { location.href = "/#q"; return; }
+    closeStart(false);
+    q.focus(); q.select();
   };
   if (startMenu) {
     document.addEventListener("click", function (e) { if (!startMenu.contains(e.target)) closeStart(false); });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && startMenu.open) { closeStart(true); return; }
       var typing = /input|textarea|select/i.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
-      if (e.key === "/" && !typing) { e.preventDefault(); openStart(true); }
-    });
-    $$("[data-open-start]").forEach(function (b) {
-      b.addEventListener("click", function (e) { e.stopPropagation(); openStart(true); });
+      if (e.key === "/" && !typing) { e.preventDefault(); toSearch(); }
     });
   }
-  if (find && results) {
-    var rows = $$("li[data-search]", results), none = $(".none", results);
-    var runFind = function () {
-      var words = find.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-      var shown = 0;
+  $$("[data-find]").forEach(function (a) {
+    a.addEventListener("click", function (e) { if (q) { e.preventDefault(); toSearch(); } });
+  });
+  if (q && location.hash === "#q") q.focus();
+
+  // ---- Back goes back when you came from this site, otherwise home; on the home page with
+  // nowhere to go back to it greys out, the way a browser's does
+  var fromHere = document.referrer && document.referrer.indexOf(location.origin + "/") === 0 && history.length > 1;
+  $$("[data-back]").forEach(function (a) {
+    if (!fromHere && $(".home")) {
+      a.removeAttribute("href");
+      a.setAttribute("aria-disabled", "true");
+      a.classList.add("nb-off");
+      return;
+    }
+    a.addEventListener("click", function (e) { if (fromHere) { e.preventDefault(); history.back(); } });
+  });
+
+  // ---- Forward and Reload. Forward greys out when the browser can tell there's nowhere to go.
+  $$("[data-forward]").forEach(function (b) {
+    if (window.navigation && "canGoForward" in navigation && !navigation.canGoForward) {
+      b.disabled = true; b.classList.add("nb-off");
+    }
+    b.addEventListener("click", function () { history.forward(); });
+  });
+  $$("[data-reload]").forEach(function (b) { b.addEventListener("click", function () { location.reload(); }); });
+
+  // ---- the menu bar: one menu open at a time; while one is open, pointing at another opens it
+  var menus = $$("details.menu");
+  var closeMenus = function (except) { menus.forEach(function (m) { if (m !== except) m.open = false; }); };
+  menus.forEach(function (m) {
+    m.addEventListener("toggle", function () { if (m.open) closeMenus(m); });
+    $("summary", m).addEventListener("mouseenter", function () {
+      if (menus.some(function (x) { return x.open; }) && !m.open) m.open = true;
+    });
+    m.addEventListener("click", function (e) { if (e.target.closest(".menu-list a, .menu-list button")) m.open = false; });
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest("details.menu")) closeMenus(null); });
+  document.addEventListener("keydown", function (e) {
+    var open = menus.find(function (m) { return m.open; });
+    if (e.key === "Escape" && open) { open.open = false; $("summary", open).focus(); }
+  });
+
+  // ---- the status bar says where a link goes, and shows a page loading
+  var statusMsg = $("#status-msg"), meter = $("#meter-fill"), idleMsg = statusMsg ? statusMsg.textContent : "";
+  var say = function (t) { if (statusMsg) statusMsg.textContent = t || idleMsg; };
+  document.addEventListener("mouseover", function (e) {
+    var a = e.target.closest("a[href]");
+    if (a && statusMsg) say(a.href);
+  });
+  document.addEventListener("mouseout", function (e) { if (e.target.closest("a[href]")) say(); });
+  document.addEventListener("focusin", function (e) { if (e.target.matches("a[href]")) say(e.target.href); });
+  document.addEventListener("focusout", function (e) { if (e.target.matches("a[href]")) say(); });
+
+  // ---- the throbber: the cookbook flips open while a search runs
+  var throbber = $("#throbber"), throbTimer = null;
+  var busy = function () {
+    if (!throbber) return;
+    throbber.classList.add("busy");
+    clearTimeout(throbTimer);
+    throbTimer = setTimeout(function () { throbber.classList.remove("busy"); }, 650);
+  };
+  // Leaving for another page on this site: the throbber turns and the meter fills, like 1998.
+  var loading = function (to) {
+    if (!statusMsg) return;
+    say("Contacting " + location.host + "... " + to);
+    if (throbber) throbber.classList.add("busy");
+    if (meter) { meter.style.transition = "none"; meter.style.width = "0"; meter.offsetWidth; meter.style.transition = ""; meter.style.width = "85%"; }
+  };
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.hasAttribute("download")) return;
+    var url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+    loading(url.pathname);
+  });
+  $("#search-form") && $("#search-form").addEventListener("submit", function (e) { if (!e.defaultPrevented) loading("/?q=" + ($("#q") || {}).value); });
+  window.addEventListener("pageshow", function () {
+    say(); if (throbber) throbber.classList.remove("busy");
+    if (meter) { meter.style.transition = "none"; meter.style.width = "0"; }
+  });
+
+  var wordsOf = function (s) { return s.toLowerCase().trim().split(/\s+/).filter(Boolean); };
+  var escRe = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
+  // Text with each search word wrapped in <mark>, built as DOM so nothing is parsed as HTML.
+  var marked = function (el, text, words) {
+    el.textContent = "";
+    if (!words.length) { el.textContent = text; return; }
+    var re = new RegExp("(" + words.map(escRe).join("|") + ")", "ig");
+    text.split(re).forEach(function (part, i) {
+      if (!part) return;
+      if (i % 2) { var m = document.createElement("mark"); m.textContent = part; el.appendChild(m); }
+      else el.appendChild(document.createTextNode(part));
+    });
+  };
+
+  // ---- front page: the results filter as you type, and by course
+  var results = $("#results");
+  if (results && q && $(".home")) {
+    var items = $$(".result", results), found = $("#found"), count = $("#count"), nothing = $("#nothing");
+    var courseLinks = $$("#courses a");
+    var course = (courseLinks.find(function (a) { return a.getAttribute("aria-current"); }) || { dataset: { course: "" } }).dataset.course;
+    var plural = function (n) { return n + " recipe" + (n === 1 ? "" : "s"); };
+    var run = function () {
+      var words = wordsOf(q.value), shown = 0;
+      items.forEach(function (li) {
+        var ok = (!course || li.dataset.course === course) && words.every(function (w) { return li.dataset.search.indexOf(w) !== -1; });
+        li.hidden = !ok;
+        if (!ok) return;
+        shown++;
+        var hit = $(".hit", li), title = $("h3", li).textContent.toLowerCase(), line = "";
+        if (words.length) {
+          line = li.dataset.ings.split("\n").find(function (l) {
+            var low = l.toLowerCase();
+            return words.some(function (w) { return low.indexOf(w) !== -1 && title.indexOf(w) === -1; });
+          }) || "";
+        }
+        hit.hidden = !line;
+        if (line) marked($("span", hit), line, words);
+      });
+      if (items.length) {
+        found.textContent = plural(shown) + (course ? " in " + course : "");
+        if (words.length) { found.append(" with "); var b = document.createElement("b"); b.textContent = q.value.trim(); found.append(b); }
+        else if (!course) found.append(", newest first");
+      }
+      if (count) count.textContent = plural(shown);
+      if (nothing) {
+        nothing.hidden = shown > 0 || !items.length;
+        $("#widen").hidden = !course;
+        $("#narrow").hidden = !!course;
+        $("#widen-course").textContent = course;
+        $("#widen-link").href = "/" + (q.value.trim() ? "?q=" + encodeURIComponent(q.value.trim()) : "");
+      }
+      var url = new URL(location.href);
+      url.hash = "";
+      if (q.value.trim()) url.searchParams.set("q", q.value.trim()); else url.searchParams.delete("q");
+      if (course) url.searchParams.set("course", course); else url.searchParams.delete("course");
+      history.replaceState(null, "", url);
+    };
+    q.addEventListener("input", function () { busy(); run(); });
+    $("#search-form").addEventListener("submit", function (e) {
+      e.preventDefault(); busy(); run();
+      var first = items.find(function (li) { return !li.hidden; });
+      if (first && wordsOf(q.value).length) $("h3 a", first).focus();
+    });
+    var pickCourse = function (c) {
+      course = c;
+      courseLinks.forEach(function (x) { if (x.dataset.course === c) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+      busy(); run();
+    };
+    $("#widen-link").addEventListener("click", function (e) { e.preventDefault(); pickCourse(""); });
+    courseLinks.forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        course = a.dataset.course;
+        courseLinks.forEach(function (x) { if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
+        busy(); run();
+      });
+    });
+    if (q.value) run();
+  }
+
+  // ---- every other page: matching recipes drop down under the Search bar; Enter shows them all
+  var suggest = $("#suggest");
+  if (suggest && q && !$(".home")) {
+    var rows = $$("li[data-search]", suggest), none = $(".none", suggest);
+    var visible = function () { return rows.filter(function (li) { return !li.hidden; }); };
+    var show = function () {
+      var words = wordsOf(q.value), shown = 0;
       rows.forEach(function (li) {
         var ok = words.length && shown < 8 && words.every(function (w) { return li.dataset.search.indexOf(w) !== -1; });
         li.hidden = !ok;
         if (ok) shown++;
       });
       none.hidden = !words.length || shown > 0;
-      results.hidden = !words.length;
+      suggest.hidden = !words.length;
     };
-    find.addEventListener("input", runFind);
-    $("#find-form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var first = rows.find(function (li) { return !li.hidden; });
-      if (first) location.href = $("a", first).href;
+    q.addEventListener("input", function () { busy(); show(); });
+    q.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" && visible().length) { e.preventDefault(); $("a", visible()[0]).focus(); }
+      if (e.key === "Escape") { suggest.hidden = true; }
     });
-    find.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowDown") {
-        var first = rows.find(function (li) { return !li.hidden; });
-        if (first) { e.preventDefault(); $("a", first).focus(); }
-      }
-    });
-    results.addEventListener("keydown", function (e) {
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-      var links = rows.filter(function (li) { return !li.hidden; }).map(function (li) { return $("a", li); });
-      var i = links.indexOf(document.activeElement);
-      if (i === -1) return;
+    suggest.addEventListener("keydown", function (e) {
+      var links = visible().map(function (li) { return $("a", li); }), i = links.indexOf(document.activeElement);
+      if (e.key === "Escape") { suggest.hidden = true; q.focus(); return; }
+      if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || i === -1) return;
       e.preventDefault();
-      if (e.key === "ArrowUp" && i === 0) find.focus();
+      if (e.key === "ArrowUp" && i === 0) q.focus();
       else if (links[i + (e.key === "ArrowDown" ? 1 : -1)]) links[i + (e.key === "ArrowDown" ? 1 : -1)].focus();
     });
+    document.addEventListener("click", function (e) { if (!e.target.closest(".loc-field")) suggest.hidden = true; });
   }
 
   // ---- taskbar clock
@@ -105,31 +263,6 @@
       }
     });
   });
-
-  // ---- front page: course tabs
-  var shelf = $("#shelf");
-  if (shelf) {
-    var tabs = $$(".tab[data-course]"), count = $("#count"), noneMsg = $("#none");
-    var pick = function (course) {
-      var shown = 0;
-      $$(".ico", shelf).forEach(function (ico) {
-        if (ico.classList.contains("ghost")) { ico.hidden = !!course; return; }
-        var ok = !course || ico.dataset.course === course;
-        ico.hidden = !ok;
-        if (ok) shown++;
-      });
-      tabs.forEach(function (t) {
-        var on = t.dataset.course === course;
-        t.classList.toggle("on", on);
-        t.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      if (count) count.textContent = shown + " recipe" + (shown === 1 ? "" : "s");
-      if (noneMsg) noneMsg.hidden = !course || shown > 0;
-    };
-    tabs.forEach(function (t) { t.addEventListener("click", function () { pick(t.dataset.course); }); });
-    var wanted = new URLSearchParams(location.search).get("course");
-    if (wanted && tabs.some(function (t) { return t.dataset.course === wanted; })) pick(wanted);
-  }
 
   // ---- recipe page
   var article = $("[data-slug]");
@@ -214,20 +347,19 @@
 
   // ---- cook mode: bigger text, highlight the next step, keep the screen on
   var lock = null;
-  var cookBtn = $("[data-action=cook]");
+  var cookBtns = $$("[data-action=cook]");
   var wake = function () {
     if (!("wakeLock" in navigator) || !document.body.classList.contains("cooking")) return;
     navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {});
   };
-  if (cookBtn) cookBtn.addEventListener("click", function () {
+  cookBtns.forEach(function (cookBtn) { cookBtn.addEventListener("click", function () {
     var on = document.body.classList.toggle("cooking");
-    cookBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    cookBtns.forEach(function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); });
     if (on) { wake(); $("#the-recipe").scrollIntoView(); }
     else if (lock) { lock.release(); lock = null; }
     markCurrent();
-  });
+  }); });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") wake(); });
 
-  var printBtn = $("[data-action=print]");
-  if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+  $$("[data-action=print]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
 })();

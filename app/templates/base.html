@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_apps.html" import floats with context %}
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -13,16 +14,26 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  {%- if embed %}
+  <base target="_top">
+  {%- else %}
+  <script src="{{ url_for('static', filename='js/windows.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/games.js') }}" defer></script>
+  {%- endif %}
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}">
+<body class="{% block body_class %}{% endblock %}{% if embed %} embedded{% endif %}">
+  {%- if not embed %}
   <a class="skip" href="#main">Skip to content</a>
+  {%- endif %}
   <main id="main" class="desktop {% block main_class %}{% endblock %}">
     {% with messages = get_flashed_messages() %}{% if messages %}
       <ul class="flash" role="status">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
     {% endif %}{% endwith %}
     {% block content %}{% endblock %}
   </main>
+  {%- if not embed %}
+  {{ floats() }}
 
   <nav class="taskbar" aria-label="Taskbar">
     <details class="start" id="start">
@@ -30,26 +41,18 @@
       <div class="start-menu">
         <div class="start-banner" aria-hidden="true"><span>The <b>Cookbook</b></span></div>
         <div class="start-body">
-          {% if menu_recipes %}
-          <form class="find" role="search" action="{{ url_for('views.index') }}" id="find-form">
-            <label for="find"><u>F</u>ind a recipe or ingredient:</label>
-            <div class="field-row">{{ icon("find", 18) }}<input type="search" id="find" name="q" autocomplete="off" placeholder="lemon, curry, eggs"></div>
-          </form>
-          <ul class="find-results" id="find-results" hidden>
-            {% for m in menu_recipes %}
-            <li data-search="{{ m.search }}" hidden><a href="{{ url_for('views.recipe', slug=m.slug) }}">{{ icon("doc", 16) }}<span>{{ m.title }}</span><small>{{ m.course }}</small></a></li>
-            {% endfor %}
-            <li class="none" hidden>Maybe try a different kitchen.</li>
-          </ul>
-          {% endif %}
           <ul class="start-items">
-            <li><a href="{{ url_for('views.index') }}#recipes">{{ icon("folder", 28) }}<span><u>R</u>ecipes</span></a></li>
+            <li><a href="{{ url_for('views.index') }}#q" data-find>{{ icon("find", 28) }}<span><u>F</u>ind a recipe...</span></a></li>
+            <li><a href="{{ url_for('views.index') }}">{{ icon("folder", 28) }}<span>All <u>r</u>ecipes</span></a></li>
             {% set used = [] %}{% for m in menu_recipes %}{% if m.course not in used %}{% set _ = used.append(m.course) %}{% endif %}{% endfor %}
             {% for c in courses if c in used %}
-            <li><a class="course-link" href="{{ url_for('views.index', course=c) }}#recipes"><b class="dot c-{{ course_style[c][0] }}"></b><span>{{ c }}</span></a></li>
+            <li><a class="course-link" href="{{ url_for('views.index', course=c) }}"><b class="dot c-{{ course_style[c][0] }}"></b><span>{{ c }}</span></a></li>
             {% endfor %}
             <li><a href="{{ url_for('views.surprise') }}">{{ icon("dice", 28) }}<span><u>S</u>urprise me</span></a></li>
             <li><a href="{{ url_for('views.terms') }}">{{ icon("doc", 28) }}<span><u>T</u>erms &amp; credits</span></a></li>
+            <li class="sep" role="separator"></li>
+            <li><a href="{{ url_for('views.desktop') }}#sweeper" data-open="sweeper">{{ icon("chilli", 28) }}<span>Chilli Sweeper</span></a></li>
+            <li><a href="{{ url_for('views.desktop') }}#snake" data-open="snake">{{ icon("noodles", 28) }}<span>Noodle Snake</span></a></li>
             <li class="sep" role="separator"></li>
             {% if is_admin() %}
             <li><a href="{{ url_for('admin.home') }}">{{ icon("chef", 28) }}<span><u>A</u>dmin</span></a></li>
@@ -62,7 +65,9 @@
       </div>
     </details>
 
-    <span class="task" aria-hidden="true">{% block task_icon %}{{ icon("folder", 16) }}{% endblock %}<span>{% block task %}{{ site_title }}{% endblock %}</span></span>
+    <div class="tasks" id="tasks">
+      <span class="task page-task" id="page-task" aria-hidden="true">{% block task_icon %}{{ icon("folder", 16) }}{% endblock %}<span>{% block task %}{{ site_title }}{% endblock %}</span></span>
+    </div>
 
     <div class="news" aria-label="BBC Food headlines">
       <div class="news-track">
@@ -86,5 +91,6 @@
       <span class="clock" id="clock" aria-hidden="true"></span>
     </div>
   </nav>
+  {%- endif %}
 </body>
 </html>

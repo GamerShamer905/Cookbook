@@ -18,3 +18,144 @@
   <div class="win-body">{{ caller() }}</div>
 </{{ tag }}>
 {%- endmacro %}
+
+{# The browser every public page opens in, laid out like a late-90s web browser: a menu bar, a
+   toolbar, the Search bar where the address goes, a bookmarks bar with the courses, the throbber,
+   the page on white, and a status bar that shows where links go and when a page is loading.
+   `tools` adds page buttons after the usual ones; `status` adds cells to the status bar;
+   `md_url` turns on File > Save as Markdown; `course` marks the current course bookmark. #}
+{# The desktop's icons. The games open as windows over whatever page you're on. #}
+{% macro desk_icons(side=False) -%}
+<ul class="desk-icons{% if side %} side-icons{% endif %}" aria-label="Desktop icons">
+  <li><a class="desk-icon" href="{{ url_for('views.index') }}" data-cookbook>{{ icon("globe", 48) }}<span>{{ site_title }}</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#sweeper" data-open="sweeper">{{ icon("chilli", 48) }}<span>Chilli Sweeper</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#snake" data-open="snake">{{ icon("noodles", 48) }}<span>Noodle Snake</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('exports.obsidian') }}" download rel="nofollow">{{ icon("floppy", 48) }}<span>Cookbook for Obsidian<wbr>.zip</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.terms') }}">{{ icon("notepad", 48) }}<span>terms.txt</span></a></li>
+</ul>
+{%- endmacro %}
+
+{% macro browser(title, icon_name="cookbook", tools="", status="", q="", course=None, md_url=None, recipe=False) -%}
+{%- set used = [] %}{% for m in menu_recipes %}{% if m.course not in used %}{% set _ = used.append(m.course) %}{% endif %}{% endfor %}
+{%- if embed %}
+<div class="viewport embed-view" id="viewport">{{ caller() }}</div>
+{%- else %}
+{{ desk_icons(side=True) }}
+<section class="win browser" id="browser" aria-labelledby="browser-title" data-icon="{{ icon_name }}">
+  <div class="title-bar" data-drag>
+    {{ icon(icon_name, 16) }}
+    <p class="title-text" id="browser-title">{{ title }}</p>
+    <span class="title-btns">
+      <button type="button" class="tb" data-max aria-label="Restore down {{ site_title }}" aria-pressed="true" title="Make the window smaller so other windows fit beside it">{{ icon("g-restore", 8) }}</button>
+      <a class="tb" href="{{ url_for('views.desktop') }}" data-close-browser aria-label="Close {{ site_title }}" title="Close">{{ icon("g-close", 8) }}</a>
+    </span>
+  </div>
+  <nav class="menubar" aria-label="Menu">
+    <details class="menu">
+      <summary><u>F</u>ile</summary>
+      <div class="menu-list">
+        {% if md_url %}<a href="{{ md_url }}" download>{{ icon("floppy", 16) }}<span>Save as Markdown (.md)</span></a>{% endif %}
+        <a href="{{ url_for('exports.obsidian') }}" download rel="nofollow">{{ icon("floppy", 16) }}<span>Export cookbook for Obsidian (.zip)</span></a>
+        {% if recipe %}<button type="button" data-action="print">{{ icon("print", 16) }}<span>Print...</span></button>{% endif %}
+        <span class="menu-sep" role="separator"></span>
+        {% if recipe %}<button type="button" data-newwin>{{ icon("newwin", 16) }}<span>Open in new window</span></button>{% endif %}
+        <a href="{{ url_for('views.desktop') }}" data-close-browser><span class="no-ico"></span><span>Close</span></a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary><u>V</u>iew</summary>
+      <div class="menu-list">
+        <button type="button" data-reload>{{ icon("reload", 16) }}<span>Reload</span></button>
+        <button type="button" class="theme-toggle">{{ icon("contrast", 16) }}<span>Light or dark</span></button>
+        {% if recipe %}<button type="button" data-action="cook" aria-pressed="false">{{ icon("pot", 16) }}<span>Cook mode</span></button>{% endif %}
+      </div>
+    </details>
+    <details class="menu">
+      <summary><u>G</u>o</summary>
+      <div class="menu-list">
+        <a href="{{ url_for('views.index') }}" data-back>{{ icon("back", 16) }}<span>Back</span></a>
+        <button type="button" data-forward>{{ icon("forward", 16) }}<span>Forward</span></button>
+        <a href="{{ url_for('views.index') }}">{{ icon("home", 16) }}<span>Home</span></a>
+        <a href="{{ url_for('views.surprise') }}">{{ icon("dice", 16) }}<span>Surprise me</span></a>
+      </div>
+    </details>
+    <details class="menu">
+      <summary><u>B</u>ookmarks</summary>
+      <div class="menu-list">
+        <a href="{{ url_for('views.index') }}">{{ icon("folder", 16) }}<span>All recipes</span></a>
+        {% for c in courses if c in used %}
+        <a href="{{ url_for('views.index', course=c) }}"><span class="no-ico"><b class="dot c-{{ course_style[c][0] }}"></b></span><span>{{ c }}</span></a>
+        {% endfor %}
+      </div>
+    </details>
+    <details class="menu">
+      <summary><u>H</u>elp</summary>
+      <div class="menu-list">
+        <a href="{{ url_for('views.terms') }}">{{ icon("doc", 16) }}<span>Terms &amp; credits</span></a>
+        <a href="{{ url_for('views.desktop') }}">{{ icon("noodles", 16) }}<span>Take a break (games)</span></a>
+      </div>
+    </details>
+  </nav>
+  <div class="chrome">
+    <div class="navbar" role="toolbar" aria-label="Navigation">
+      <a class="nb" href="{{ url_for('views.index') }}" data-back>{{ icon("back", 24) }}<span>Back</span></a>
+      <button class="nb nb-wide" type="button" data-forward>{{ icon("forward", 24) }}<span>Forward</span></button>
+      <button class="nb nb-wide" type="button" data-reload>{{ icon("reload", 24) }}<span>Reload</span></button>
+      <a class="nb" href="{{ url_for('views.index') }}">{{ icon("home", 24) }}<span>Home</span></a>
+      <a class="nb nb-surprise" href="{{ url_for('views.surprise') }}">{{ icon("dice", 24) }}<span>Surprise</span></a>
+      {{ tools }}
+    </div>
+    <form class="locbar" role="search" action="{{ url_for('views.index') }}" id="search-form">
+      <label for="q">{{ icon("g-find", 16) }}<span>Search:</span></label>
+      <span class="loc-field">
+        <input type="search" id="q" name="q" value="{{ q }}" autocomplete="off" spellcheck="false"
+               placeholder="A recipe or an ingredient">
+        {% if menu_recipes %}
+        <ul class="suggest" id="suggest" aria-label="Matching recipes" hidden>
+          {% for m in menu_recipes %}
+          <li data-search="{{ m.search }}" hidden><a href="{{ url_for('views.recipe', slug=m.slug) }}">{{ icon("doc", 16) }}<span>{{ m.title }}</span><small>{{ m.course }}</small></a></li>
+          {% endfor %}
+          <li class="none" hidden>No recipe has that in it. Try one word, like an ingredient.</li>
+        </ul>
+        {% endif %}
+      </span>
+      <button class="btn go" type="submit">Go</button>
+    </form>
+    {% if used %}
+    <nav class="bookmarks" aria-label="Courses" id="courses">
+      <a href="{{ url_for('views.index', q=q or None) }}" data-course=""{% if course == "" %} aria-current="true"{% endif %}>{{ icon("folder", 16) }}All</a>
+      {% for c in courses if c in used %}
+      <a href="{{ url_for('views.index', course=c, q=q or None) }}" data-course="{{ c }}"{% if course == c %} aria-current="true"{% endif %}><b class="dot c-{{ course_style[c][0] }}"></b>{{ c }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+    <a class="throbber" href="{{ url_for('views.index') }}" aria-label="{{ site_title }} home" id="throbber">
+      {{ icon("cookbook", 32, cls="f1") }}{{ icon("cookbook-open", 32, cls="f2") }}
+    </a>
+  </div>
+  <div class="viewport">{{ caller() }}</div>
+  <div class="status-bar">
+    <span class="status-msg" id="status-msg" aria-live="off">Document: Done</span>
+    <span class="meter" aria-hidden="true"><span id="meter-fill"></span></span>
+    {{ status }}
+    <span class="grip" data-grip aria-hidden="true"></span>
+  </div>
+</section>
+{%- endif %}
+{%- endmacro %}
+
+{# One recipe in a list of results: thumbnail, linked title, facts, a line of description. #}
+{% macro result(r, hit="") -%}
+<li class="result" data-course="{{ r.course }}" data-search="{{ r.search }}" data-ings="{{ r.ings }}"{% if r.hidden %} hidden{% endif %}>
+  <a class="thumb" href="{{ url_for('views.recipe', slug=r.slug) }}" tabindex="-1" aria-hidden="true">
+    {%- if r.cover %}<img src="{{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy">
+    {%- else %}{{ icon("folder", 40) }}{% endif -%}
+  </a>
+  <div>
+    <h3><a href="{{ url_for('views.recipe', slug=r.slug) }}">{{ r.title }}</a><button type="button" class="newwin" data-newwin="{{ r.slug }}" aria-label="Open {{ r.title }} in a new window" title="Open in a new window">{{ icon("newwin", 16) }}</button></h3>
+    <p class="facts">{{ r.course }}{% if r.total %} · {{ r.total }}{% endif %}{% if r.serves %} · serves {{ r.serves }}{% endif %}{% if r.difficulty %} · {{ r.difficulty|lower }}{% endif %}</p>
+    {% if r.blurb %}<p class="blurb">{{ r.blurb }}</p>{% endif %}
+    <p class="hit"{% if not r.hit %} hidden{% endif %}>Uses <span>{{ r.hit }}</span></p>
+  </div>
+</li>
+{%- endmacro %}

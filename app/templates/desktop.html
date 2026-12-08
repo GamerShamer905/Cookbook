@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_win.html" import desk_icons with context %}
+{% block title %}Desktop · {{ site_title }}{% endblock %}
+{% block body_class %}desk-home{% endblock %}
+{% block main_class %}full{% endblock %}
+{% block task_icon %}{{ icon("globe", 16) }}{% endblock %}
+{% block task %}Desktop{% endblock %}
+{% block content %}
+<div class="desk" id="desk">
+  <h1 class="sr">Desktop</h1>
+  {{ desk_icons() }}
+
+  <p class="balloon" id="balloon">{{ icon("info", 16) }}<span>The cookbook is closed. Open it again from <b>{{ site_title }}</b> on the desktop, or play something while the oven heats up.</span></p>
+
+</div>
+{% endblock %}

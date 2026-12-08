@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_win.html" import window %}
+{% from "_win.html" import browser, result with context %}
 {% block title %}{{ r.title }} · {{ site_title }}{% endblock %}
 {% block description %}{{ (r.intro or (r.title ~ ', a ' ~ r.course|lower ~ ' recipe'))[:160] }}{% endblock %}
 {% block head %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
@@ -7,42 +7,40 @@
 {% block task_icon %}{{ icon("doc", 16) }}{% endblock %}
 {% block task %}{{ r.title }}{% endblock %}
 {% block content %}
-{% call window(r.title ~ " - " ~ site_title, "doc", id="recipe-win", close=url_for('views.index') ~ '#recipes', tag="article", heading="p") %}
-<div data-slug="{{ r.slug }}" id="recipe-article">
-  <div class="toolbar" role="toolbar" aria-label="Recipe tools">
-    <a class="btn" href="#the-recipe">Jump to recipe</a>
-    <button class="btn" type="button" data-action="cook" aria-pressed="false">Cook mode</button>
-    <button class="btn" type="button" data-action="print">Print</button>
-    {% if is_admin() %}<a class="btn" href="{{ url_for('admin.edit', slug=r.slug) }}">Edit</a>{% endif %}
-  </div>
-  <div class="address">
-    <span>Address</span>
-    <span class="field">{{ icon("folder", 16) }}<span class="addr-crumb">C:\{{ site_title|replace(" ", "") }}\{{ r.course }}\{{ r.title }}.txt</span></span>
-  </div>
-
+{% set tools %}
+  <span class="nb-sep" role="separator"></span>
+  <button class="nb" type="button" data-action="cook" aria-pressed="false">{{ icon("pot", 24) }}<span>Cook mode</span></button>
+  <button class="nb nb-wide" type="button" data-action="print">{{ icon("print", 24) }}<span>Print</span></button>
+  <a class="nb" href="{{ url_for('exports.recipe_md', slug=r.slug) }}" download title="Save this recipe as a Markdown file">{{ icon("floppy", 24) }}<span>Save .md</span></a>
+  {% if is_admin() %}<a class="nb" href="{{ url_for('admin.edit', slug=r.slug) }}">{{ icon("pencil", 24) }}<span>Edit</span></a>{% endif %}
+{% endset %}
+{% set status %}
+  <span>Recipe No. {{ r.number }}</span>
+  {% if r.credit %}<span>credit → {{ r.credit }}</span>{% endif %}
+  {% if r.source %}<span>source → {% if r.source.startswith('http') %}<a href="{{ r.source }}" rel="noopener" target="_blank">{{ r.source.split('/')[2] }}</a>{% else %}{{ r.source }}{% endif %}</span>{% endif %}
+{% endset %}
+{% call browser(r.title ~ " - " ~ site_title, "doc", tools=tools, status=status, md_url=url_for('exports.recipe_md', slug=r.slug), recipe=True) %}
+<article class="page" data-slug="{{ r.slug }}" id="recipe-article">
   <div class="recipe-top{% if not r.cover %} no-photo{% endif %}">
     <div>
       <h1>{{ r.title }}</h1>
-      <p class="recipe-meta">Recipe No. {{ r.number }} · {{ r.course }}{% if r.cuisine %} · {{ r.cuisine }}{% endif %}{% if r.difficulty %} · {{ r.difficulty }}{% endif %} · added {{ r.added }}</p>
+      <p class="recipe-meta">{{ r.course }}{% if r.cuisine %} · {{ r.cuisine }}{% endif %}{% if r.difficulty %} · {{ r.difficulty }}{% endif %} · added {{ r.added }}</p>
       {% if intro %}<div class="intro">{% for p in intro %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
-      <fieldset>
-        <legend>Properties</legend>
-        <dl class="props">
-          {% if r.prep %}<div><dt>Prep</dt><dd>{{ r.prep }}</dd></div>{% endif %}
-          {% if r.cook %}<div><dt>Cook</dt><dd>{{ r.cook }}</dd></div>{% endif %}
-          {% if r.total and r.prep and r.cook %}<div><dt>Total</dt><dd>{{ r.total }}</dd></div>{% endif %}
-          <div class="scaler" data-base="{{ r.serves or '' }}">
-            <dt id="serves-label">{{ 'Serves' if r.serves else 'Makes' }}</dt>
-            <dd class="spinner">
-              <output aria-live="polite" aria-labelledby="serves-label">{{ r.serves or '1×' }}</output>
-              <span class="arrows">
-                <button type="button" data-step="1" aria-label="More servings">{{ icon("g-up", 7) }}</button>
-                <button type="button" data-step="-1" aria-label="Fewer servings">{{ icon("g-down", 7) }}</button>
-              </span>
-            </dd>
-          </div>
-        </dl>
-      </fieldset>
+      <dl class="props">
+        {% if r.prep %}<div><dt>Prep</dt><dd>{{ r.prep }}</dd></div>{% endif %}
+        {% if r.cook %}<div><dt>Cook</dt><dd>{{ r.cook }}</dd></div>{% endif %}
+        {% if r.total and r.prep and r.cook %}<div><dt>Total</dt><dd>{{ r.total }}</dd></div>{% endif %}
+        <div class="scaler" data-base="{{ r.serves or '' }}">
+          <dt id="serves-label">{{ 'Serves' if r.serves else 'Makes' }}</dt>
+          <dd class="spinner">
+            <output aria-live="polite" aria-labelledby="serves-label">{{ r.serves or '1×' }}</output>
+            <span class="arrows">
+              <button type="button" data-step="1" aria-label="More servings">{{ icon("g-up", 7) }}</button>
+              <button type="button" data-step="-1" aria-label="Fewer servings">{{ icon("g-down", 7) }}</button>
+            </span>
+          </dd>
+        </div>
+      </dl>
     </div>
     {% if r.cover %}
     <div class="hero-col">
@@ -55,25 +53,25 @@
     <div class="ingredients">
       <div class="sect-head"><h2>Ingredients</h2><button type="button" class="btn reset" data-action="reset">Clear ticks</button></div>
       {% if ingredients %}
-      <ul class="checklist field">
+      <ul class="checklist">
         {% for it in ingredients %}
           {% if it.head %}<li class="sub">{{ it.head }}</li>
           {% else %}<li><label><input type="checkbox"><span>{{ it.html }}</span></label></li>{% endif %}
         {% endfor %}
       </ul>
-      {% else %}<p class="pane muted">No ingredients written down yet.</p>{% endif %}
+      {% else %}<p class="muted">No ingredients written down yet.</p>{% endif %}
     </div>
     <div class="method">
       <div class="sect-head"><h2>Method</h2><span class="hint">Tap a step when it's done</span></div>
       {% if method %}
-      <ol class="steps field">
+      <ol class="steps">
         {% set n = namespace(i=0) %}
         {% for it in method %}
           {% if it.head %}<li class="sub">{{ it.head }}</li>
           {% else %}{% set n.i = n.i + 1 %}<li class="step" tabindex="0" role="button" aria-pressed="false"><span class="num" aria-hidden="true">{{ n.i }}</span><p>{{ it.html }}</p></li>{% endif %}
         {% endfor %}
       </ol>
-      {% else %}<p class="pane muted">No method written down yet.</p>{% endif %}
+      {% else %}<p class="muted">No method written down yet.</p>{% endif %}
     </div>
   </section>
 
@@ -84,39 +82,23 @@
   </aside>
   {% endif %}
 
-  {% if r.credit or r.source %}
-  <div class="status-bar">
-    {% if r.credit %}<span>credit → {{ r.credit }}</span>{% endif %}
-    {% if r.source %}<span>source → {% if r.source.startswith('http') %}<a href="{{ r.source }}" rel="noopener" target="_blank">{{ r.source.split('/')[2] }}</a>{% else %}{{ r.source }}{% endif %}</span>{% endif %}
-  </div>
+  {% if r.images|length > 1 %}
+  <section class="extra photos-sect" aria-labelledby="photos-title">
+    <h2 id="photos-title">More photos</h2>
+    <div class="gallery">
+      {% for img in r.images[1:] %}
+      <a href="{{ url_for('views.photo', name=img) }}"><img src="{{ url_for('views.photo', name=img.replace('.jpg', '-sm.jpg')) }}" alt="{{ r.title }}, photo {{ loop.index + 1 }}" loading="lazy"></a>
+      {% endfor %}
+    </div>
+  </section>
   {% endif %}
-</div>
-{% endcall %}
 
-{% if r.images|length > 1 %}
-<div class="gallery-win">
-{% call window("Photos", "camera", id="photos") %}
-  <div class="gallery">
-    {% for img in r.images[1:] %}
-    <a href="{{ url_for('views.photo', name=img) }}"><img src="{{ url_for('views.photo', name=img.replace('.jpg', '-sm.jpg')) }}" alt="{{ r.title }}, photo {{ loop.index + 1 }}" loading="lazy"></a>
-    {% endfor %}
-  </div>
+  {% if more %}
+  <section class="extra more-sect" aria-labelledby="more-title">
+    <h2 id="more-title">More {{ r.course|lower }}</h2>
+    <ol class="results">{% for m in more %}{{ result(m) }}{% endfor %}</ol>
+  </section>
+  {% endif %}
+</article>
 {% endcall %}
-</div>
-{% endif %}
-
-{% if more %}
-<div class="more-win">
-{% call window("More " ~ r.course|lower, "folder", id="more") %}
-  <div class="field icons">
-    {% for m in more %}
-    <a class="ico" href="{{ url_for('views.recipe', slug=m.slug) }}">
-      {% if m.cover %}<img class="ico-thumb" src="{{ url_for('views.photo', name=m.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy">{% else %}{{ icon("folder", 56) }}{% endif %}
-      <span class="ico-label">{{ m.title }}</span>
-    </a>
-    {% endfor %}
-  </div>
-{% endcall %}
-</div>
-{% endif %}
 {% endblock %}
