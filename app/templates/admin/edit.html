@@ -18,21 +18,21 @@
   <details class="paste">
     <summary>Or paste a whole recipe as Markdown</summary>
     <textarea name="markdown" rows="12" placeholder="---&#10;title: Lemon Drizzle&#10;course: Baking&#10;serves: 8&#10;credit: Adapted from Nigella Lawson&#10;---&#10;&#10;## Ingredients&#10;- 225g butter&#10;&#10;## Method&#10;1. Heat the oven…"></textarea>
-    <p class="hint">If this box has text, it's used instead of the fields below.</p>
+    <p class="hint">If this box has text, it's saved instead of the fields below, so leave it empty to use the fields.</p>
   </details>
   {% endif %}
 
   <div class="grid-2">
-    <label class="lbl wide"><span>Title:</span><input name="title" value="{{ r.title or '' }}"></label>
+    <label class="lbl wide"><span>Title:</span><input name="title" value="{{ r.title or '' }}" required></label>
     <label class="lbl"><span>Course:</span>
       <select name="course">{% for c in courses %}<option{% if r.course == c %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-    <label class="lbl"><span>Cuisine:</span><input name="cuisine" value="{{ r.cuisine or '' }}" placeholder="Italian"></label>
-    <label class="lbl"><span>Serves:</span><input name="serves" value="{{ r.serves or '' }}" inputmode="numeric" placeholder="4"></label>
-    <label class="lbl"><span>Difficulty:</span><input name="difficulty" value="{{ r.difficulty or '' }}" placeholder="easy"></label>
-    <label class="lbl"><span>Prep:</span><input name="prep" value="{{ r.prep or '' }}" placeholder="15 min"></label>
-    <label class="lbl"><span>Cook:</span><input name="cook" value="{{ r.cook or '' }}" placeholder="1 hr 10 min"></label>
-    <label class="lbl wide"><span>Source:</span><input name="source" value="{{ r.source or '' }}" placeholder="Grandma, or a link"></label>
-    <label class="lbl wide"><span>Credit:</span><input name="credit" value="{{ r.credit or '' }}" placeholder="Adapted from Nigella Lawson's lemon drizzle, How to Be a Domestic Goddess">
+    <label class="lbl"><span>Cuisine:</span><input name="cuisine" value="{{ r.cuisine or '' }}" placeholder="e.g. Italian"></label>
+    <label class="lbl"><span>Serves:</span><input name="serves" value="{{ r.serves or '' }}" inputmode="numeric" placeholder="e.g. 4"></label>
+    <label class="lbl"><span>Difficulty:</span><input name="difficulty" value="{{ r.difficulty or '' }}" placeholder="e.g. easy"></label>
+    <label class="lbl"><span>Prep:</span><input name="prep" value="{{ r.prep or '' }}" placeholder="e.g. 15 min"></label>
+    <label class="lbl"><span>Cook:</span><input name="cook" value="{{ r.cook or '' }}" placeholder="e.g. 1 hr 10 min"></label>
+    <label class="lbl wide"><span>Source:</span><input name="source" value="{{ r.source or '' }}" placeholder="e.g. Grandma, or a link"></label>
+    <label class="lbl wide"><span>Credit:</span><input name="credit" value="{{ r.credit or '' }}" placeholder="e.g. Adapted from Nigella Lawson's lemon drizzle">
       <small class="hint">Who the recipe came from, or who it's based on. Shown on the recipe page and the credits page.</small></label>
   </div>
 

@@ -12,6 +12,8 @@
 
   // ---- light / dark
   $$(".theme-toggle").forEach(function (b) {
+    var show = function () { b.setAttribute("aria-pressed", document.documentElement.dataset.theme === "dark" ? "true" : "false"); };
+    show();
     b.addEventListener("click", function () {
       var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
       document.documentElement.dataset.theme = next;
@@ -19,7 +21,9 @@
       try {
         if (next === device) sessionStorage.removeItem("theme"); else sessionStorage.setItem("theme", next);
       } catch (e) {}
+      show();
     });
+    new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   });
 
   // ---- confirm before dangerous forms
@@ -44,7 +48,12 @@
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && startMenu.open) { closeStart(true); return; }
       var typing = /input|textarea|select/i.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
-      if (e.key === "/" && !typing) { e.preventDefault(); toSearch(); }
+      if (e.key === "/" && !typing) { e.preventDefault(); toSearch(); return; }
+      if (startMenu.open && !typing && !e.ctrlKey && !e.metaKey && !e.altKey && /^[a-z]$/i.test(e.key)) {
+        var hit = $$("u", $(".start-menu", startMenu)).find(function (u) { return u.textContent.toLowerCase() === e.key.toLowerCase(); });
+        var target = hit && hit.closest("a, button");
+        if (target) { e.preventDefault(); target.click(); }
+      }
     });
   }
   $$("[data-find]").forEach(function (a) {
@@ -268,7 +277,8 @@
   var article = $("[data-slug]");
   if (!article) return;
   var key = "cookbook:" + article.dataset.slug;
-  var state = store.get(key) || { ticks: [], steps: [] };
+  var state = store.get(key) || {};
+  state.ticks = state.ticks || []; state.steps = state.steps || [];
   var save = function () { store.set(key, state); };
 
   var boxes = $$(".checklist input[type=checkbox]");
@@ -301,8 +311,7 @@
   var reset = $("[data-action=reset]");
   if (reset) reset.addEventListener("click", function () {
     boxes.forEach(function (b) { b.checked = false; });
-    steps.forEach(function (s) { s.classList.remove("done"); s.setAttribute("aria-pressed", "false"); });
-    state = { ticks: [], steps: [] }; save(); markCurrent();
+    state.ticks = []; save();
   });
 
   // ---- servings scaler
@@ -322,7 +331,8 @@
   if (scaler) {
     var base = parseInt(scaler.dataset.base, 10) || 0;
     var MULTS = [0.5, 1, 1.5, 2, 3, 4];
-    var current = base || 1;
+    var saved = state.serves;
+    var current = saved && (base ? saved >= 1 && saved <= base * 8 : MULTS.indexOf(saved) !== -1) ? saved : base || 1;
     var out = $("output", scaler);
     var apply = function () {
       var factor = base ? current / base : current;
@@ -335,11 +345,13 @@
         el.classList.add("scaled");
       });
     };
+    if (current !== (base || 1)) apply();
     $$("button", scaler).forEach(function (b) {
       b.addEventListener("click", function () {
         var dir = parseInt(b.dataset.step, 10);
         if (base) current = Math.max(1, Math.min(base * 8, current + dir));
         else current = MULTS[Math.max(0, Math.min(MULTS.length - 1, MULTS.indexOf(current) + dir))];
+        state.serves = current; save();
         apply();
       });
     });
@@ -348,13 +360,26 @@
   // ---- cook mode: bigger text, highlight the next step, keep the screen on
   var lock = null;
   var cookBtns = $$("[data-action=cook]");
+  var cookLabel = function (screen) {
+    var on = document.body.classList.contains("cooking");
+    cookBtns.forEach(function (b) {
+      var s = b.classList.contains("nb") && $("span", b);
+      if (s) s.textContent = on ? "Exit cook" : "Cook mode";
+      b.title = on && screen ? screen : "";
+    });
+    if (statusMsg) { idleMsg = on && screen ? screen : "Document: Done"; say(); }
+  };
   var wake = function () {
-    if (!("wakeLock" in navigator) || !document.body.classList.contains("cooking")) return;
-    navigator.wakeLock.request("screen").then(function (l) { lock = l; }).catch(function () {});
+    if (!document.body.classList.contains("cooking")) return;
+    if (!("wakeLock" in navigator)) { cookLabel("Cook mode: the screen may sleep"); return; }
+    navigator.wakeLock.request("screen")
+      .then(function (l) { lock = l; cookLabel("Cook mode: the screen stays on"); })
+      .catch(function () { cookLabel("Cook mode: the screen may sleep"); });
   };
   cookBtns.forEach(function (cookBtn) { cookBtn.addEventListener("click", function () {
     var on = document.body.classList.toggle("cooking");
     cookBtns.forEach(function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    cookLabel("");
     if (on) { wake(); $("#the-recipe").scrollIntoView(); }
     else if (lock) { lock.release(); lock = null; }
     markCurrent();

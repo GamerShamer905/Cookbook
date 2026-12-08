@@ -115,7 +115,8 @@
       "error": {
         "role": "tertiary",
         "displayName": "Error Red",
-        "dark": "#ff8a80"
+        "dark": "#ff8a80",
+        "note": "Dark red (#8b0000, about 5.5:1 on the grey face) so error text stays readable in dialogs; night mode uses #ff8a80."
       },
       "tip-edge": {
         "role": "secondary",
@@ -233,6 +234,11 @@
       {
         "name": "phone",
         "value": "640px"
+      },
+      {
+        "name": "touch",
+        "value": "(pointer: coarse)",
+        "purpose": "Not a width: on touch screens the servings spinner becomes [-] n [+] at 44px, title-bar buttons grow to 30x26, tabs and menu items to 40-44px, and hover tints are skipped."
       }
     ]
   },
@@ -243,7 +249,7 @@
       "refersTo": "window",
       "description": "Every page and panel: bevelled frame, gradient title bar, min/max/close.",
       "html": "<section class=\"ds-win\"><div class=\"ds-title\"><span class=\"ds-title-text\">Recipes</span><span class=\"ds-tbs\"><button class=\"ds-tb\" aria-label=\"Minimise\"><svg width=\"8\" height=\"7\" viewBox=\"0 0 8 7\" shape-rendering=\"crispEdges\"><rect x=\"1\" y=\"5\" width=\"6\" height=\"2\" fill=\"currentColor\"/></svg></button><button class=\"ds-tb\" aria-label=\"Maximise\"><svg width=\"9\" height=\"9\" viewBox=\"0 0 9 9\" shape-rendering=\"crispEdges\"><path d=\"M0 0h9v2H0zM0 2h1v7H0zM8 2h1v7H8zM1 8h7v1H1z\" fill=\"currentColor\"/></svg></button><button class=\"ds-tb\" aria-label=\"Close\"><svg width=\"8\" height=\"7\" viewBox=\"0 0 8 7\" shape-rendering=\"crispEdges\"><path d=\"M0 0h2v1H0zM6 0h2v1H6zM1 1h2v1H1zM5 1h2v1H5zM2 2h4v1H2zM3 3h2v1H3zM2 4h4v1H2zM1 5h2v1H1zM5 5h2v1H5zM0 6h2v1H0zM6 6h2v1H6z\" fill=\"currentColor\"/></svg></button></span></div><div class=\"ds-win-body\">3 recipes</div></section>",
-      "css": ".ds-win { background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite), 3px 4px 10px rgba(0,0,0,0.28); padding: 3px; font-family: \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-title { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 3px 0 5px; background: linear-gradient(90deg, var(--title-a, #000080), var(--title-b, #1084d0)); color: #fff; } .ds-title-text { flex: 1; font: 700 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; letter-spacing: 0.02em; } .ds-tbs { display: flex; gap: 2px; } .ds-tb { display: grid; place-items: center; width: 20px; height: 18px; padding: 0; border: 0; background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 700 11px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; cursor: pointer; } .ds-tb:active { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); } .ds-win-body { padding: 12px; }"
+      "css": ".ds-win { background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite), 3px 4px 10px rgba(0,0,0,0.28); padding: 3px; font-family: \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-title { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 3px 0 5px; background: linear-gradient(90deg, var(--title-a, #000080), var(--title-b, #1084d0)); color: #fff; } .ds-title-text { flex: 1; font: 700 15px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; letter-spacing: 0.02em; text-shadow: 1px 1px var(--title-a, #000080); } .ds-tbs { display: flex; gap: 2px; } .ds-tb { display: grid; place-items: center; width: 20px; height: 18px; padding: 0; border: 0; background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 700 11px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; cursor: pointer; } .ds-tb:active { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); } .ds-win-body { padding: 12px; }"
     },
     {
       "name": "Button",
@@ -294,7 +300,7 @@
       "name": "Start Menu Item",
       "kind": "nav",
       "refersTo": "menu-item-hover",
-      "description": "Start menu row; navy fill on hover and focus.",
+      "description": "Start menu entries: 17px pixel type, navy fill on hover and focus, etched separators. Underlined letters are working accelerators while the menu is open; the Find box sits at the bottom next to Start and its results grow upward above it.",
       "html": "<ul class=\"ds-menu\"><li><a href=\"#\">Recipes</a></li><li><a href=\"#\">Surprise me</a></li><li class=\"ds-sep\"></li><li><a href=\"#\">Switch to chef...</a></li></ul>",
       "css": ".ds-menu { list-style: none; margin: 0; padding: 3px; width: 260px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); } .ds-menu a { display: block; padding: 7px 12px; color: var(--ink, #000); text-decoration: none; font: 400 17px/1.1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-menu a:hover, .ds-menu a:focus-visible { background: var(--select, #000080); color: var(--select-ink, #fff); outline: none; } .ds-sep { height: 2px; margin: 4px; box-shadow: inset 0 1px var(--shade, #808080), inset 0 -1px var(--hi, #fff); }"
     },
@@ -316,9 +322,23 @@
     {
       "name": "Method Step",
       "kind": "custom",
-      "description": "Tap-to-finish step with a raised number; pressed and struck when done.",
-      "html": "<ol class=\"ds-steps\"><li class=\"ds-step ds-done\"><span class=\"ds-num\">1</span><p>Heat the oven to 200C.</p></li><li class=\"ds-step\"><span class=\"ds-num\">2</span><p>Rub the butter into the flour.</p></li></ol>",
-      "css": ".ds-steps { list-style: none; margin: 0; padding: 6px 0; background: var(--field, #fff); box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--shade), inset -2px -2px var(--lite), inset 2px 2px var(--dark); } .ds-step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 12px; cursor: pointer; font: 400 18px/1.55 \"Atkinson Hyperlegible\", Verdana, sans-serif; } .ds-step:hover { background: color-mix(in srgb, #000080 10%, transparent); } .ds-step p { margin: 0; } .ds-num { display: grid; place-items: center; width: 30px; height: 30px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 700 16px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-done p { color: var(--done, #5c5c5c); text-decoration: line-through; text-decoration-thickness: 2px; } .ds-done .ds-num { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); color: var(--done, #5c5c5c); }"
+      "description": "Tap-to-finish method steps with raised number squares; done steps press in and strike through. Sub-groups are real h3 headings over an etched rule. Screen readers hear \"Step n:\".",
+      "html": "<ol class=\"ds-steps\"><li class=\"ds-step ds-done\"><span class=\"ds-num\">1</span><p>Heat the oven to 200C.</p></li><li class=\"ds-sub\"><h3>For the crumble</h3></li><li class=\"ds-step\"><span class=\"ds-num\">2</span><p>Rub the butter into the flour.</p></li></ol>",
+      "css": ".ds-steps { list-style: none; margin: 0; padding: 6px 0; background: var(--field, #fff); box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--shade), inset -2px -2px var(--lite), inset 2px 2px var(--dark); } .ds-step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 12px; cursor: pointer; font: 400 18px/1.55 \"Atkinson Hyperlegible\", Verdana, sans-serif; } @media (hover: hover) { .ds-step:hover { background: color-mix(in srgb, #000080 10%, transparent); } } .ds-step p { margin: 0; } .ds-num { display: grid; place-items: center; width: 30px; height: 30px; background: var(--face, #c0c0c0); box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite); font: 700 16px/1 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-done p { color: var(--done, #5c5c5c); text-decoration: line-through; text-decoration-thickness: 2px; } .ds-done .ds-num { box-shadow: inset -1px -1px var(--hi), inset 1px 1px var(--dark), inset -2px -2px var(--lite), inset 2px 2px var(--shade); color: var(--done, #5c5c5c); } .ds-sub { margin-top: 6px; padding: 12px 12px 4px; box-shadow: inset 0 1px var(--shade, #808080), inset 0 2px var(--hi, #fff); } .ds-sub h3 { margin: 0; font: 700 17px/1.2 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; color: var(--ink, #000); }"
+    },
+    {
+      "name": "Serving Spinner",
+      "kind": "custom",
+      "description": "Servings control. Stacked up/down arrows for a mouse; on touch screens it becomes [-] n [+] with 44px raised buttons. The chosen servings are remembered per recipe.",
+      "html": "<span class=\"ds-spin\"><button class=\"ds-spin-btn\" aria-label=\"Fewer servings\"><svg width=\"7\" height=\"4\" viewBox=\"0 0 7 4\" shape-rendering=\"crispEdges\"><path d=\"M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z\" fill=\"currentColor\"/></svg></button><output class=\"ds-spin-out\">4</output><button class=\"ds-spin-btn\" aria-label=\"More servings\"><svg width=\"7\" height=\"4\" viewBox=\"0 0 7 4\" shape-rendering=\"crispEdges\"><path d=\"M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z\" fill=\"currentColor\"/></svg></button></span>",
+      "css": ".ds-spin { display: inline-flex; align-items: center; gap: 4px; } .ds-spin-btn { width: 44px; height: 44px; padding: 0; border: 0; display: grid; place-items: center; background: var(--face, #c0c0c0); color: var(--ink, #000); box-shadow: inset -1px -1px var(--dark, #0a0a0a), inset 1px 1px var(--hi, #fff), inset -2px -2px var(--shade, #808080), inset 2px 2px var(--lite, #dfdfdf); cursor: pointer; } .ds-spin-btn:active { box-shadow: inset -1px -1px var(--hi, #fff), inset 1px 1px var(--dark, #0a0a0a), inset -2px -2px var(--lite, #dfdfdf), inset 2px 2px var(--shade, #808080); } .ds-spin-btn:focus-visible { outline: 1px dotted var(--ink, #000); outline-offset: -5px; } .ds-spin-out { min-width: 56px; padding: 10px 8px; text-align: center; background: var(--field, #fff); box-shadow: inset -1px -1px var(--hi, #fff), inset 1px 1px var(--shade, #808080), inset -2px -2px var(--lite, #dfdfdf), inset 2px 2px var(--dark, #0a0a0a); font: 700 17px/1.2 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; }"
+    },
+    {
+      "name": "Recipe Folder",
+      "kind": "custom",
+      "description": "Explorer icon for a recipe without a photo: the yellow pixel folder with its course-colour dot in the corner, and a label that fills navy on hover and focus.",
+      "html": "<a class=\"ds-ico\" href=\"#\"><span class=\"ds-folder\"><svg width=\"56\" height=\"56\" viewBox=\"0 0 14 14\" shape-rendering=\"crispEdges\"><path d=\"M1 3h5l1 1h6v8H1z\" fill=\"#f6d34a\" stroke=\"#0a0a0a\" stroke-width=\"0.5\"/></svg><b class=\"ds-ico-dot\" style=\"background:#e0603a\"></b></span><span class=\"ds-ico-label\">Chicken Katsu Curry</span></a>",
+      "css": ".ds-ico { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; width: 120px; padding: 6px 4px; color: var(--ink, #000); text-decoration: none; text-align: center; } .ds-folder { position: relative; display: block; } .ds-ico-dot { position: absolute; right: 2px; bottom: 6px; width: 12px; height: 12px; box-shadow: inset 0 0 0 1px #0a0a0a, 1px 1px 0 #fff; } .ds-ico-label { padding: 1px 4px; font: 400 15px/1.2 \"Pixelify Sans\", \"MS Sans Serif\", Tahoma, sans-serif; } .ds-ico:hover .ds-ico-label, .ds-ico:focus-visible .ds-ico-label { background: var(--select, #000080); color: var(--select-ink, #fff); outline: 1px dotted var(--select-ink, #fff); } .ds-ico:focus-visible { outline: none; }"
     }
   ],
   "narrative": {

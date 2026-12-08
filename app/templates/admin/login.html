@@ -5,7 +5,7 @@
 {% block task_icon %}{{ icon("key", 16) }}{% endblock %}
 {% block task %}Log On{% endblock %}
 {% block content %}
-{% call window("Chef's door", "key", id="logon", cls="dialog", close=url_for('views.index')) %}
+{% call window("Chef's door", "key", id="logon", cls="dialog", heading="p", close=url_for('views.index')) %}
   {{ icon("chef", 40, cls="big") }}
   <div>
     <h1>Switch to chef</h1>
@@ -14,8 +14,8 @@
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="next" value="{{ next }}">
       <label class="row"><span>User name:</span><input type="text" value="chef" readonly tabindex="-1" aria-readonly="true"></label>
-      <label class="row"><span>Password:</span><input type="password" name="password" autocomplete="current-password" autofocus required></label>
-      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <label class="row"><span>Password:</span><input type="password" name="password" autocomplete="current-password" autofocus required{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}></label>
+      {% if error %}<p class="error" id="login-error" role="alert">{{ error }} Check it and try again.</p>{% endif %}
       <div class="btn-row end">
         <button class="btn default" type="submit">OK</button>
         <a class="btn" href="{{ url_for('views.index') }}">Cancel</a>

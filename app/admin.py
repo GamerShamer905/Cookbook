@@ -32,6 +32,7 @@ def login():
 @bp.route("/logout", methods=["POST"])
 def logout():
     session.clear()
+    flash("Logged off. You're cook again.")
     return redirect(url_for("views.index"))
 
 
@@ -115,6 +116,16 @@ def delete(slug):
     db.delete_files(db.delete_recipe(r["id"]))
     flash(f"Deleted {r['title']}.")
     return redirect(url_for("admin.home"))
+
+
+@bp.route("/export.md")
+@security.admin_required
+def export_all():
+    """Every recipe in one Markdown file. Each keeps its own front matter, so any one can be cut out
+    and imported again."""
+    body = "\n\n".join(text.to_markdown(r).rstrip() for r in db.all_recipes())
+    return Response(body + "\n", mimetype="text/markdown",
+                    headers={"Content-Disposition": f'attachment; filename="cookbook-{db.now()[:10]}.md"'})
 
 
 @bp.route("/export/<slug>.md")

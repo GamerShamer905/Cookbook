@@ -212,7 +212,10 @@ def healthz():
 
 @bp.app_errorhandler(404)
 def not_found(_e):
-    return render_template("error.html", code=404, message="Wandered into the wrong kitchen."), 404
+    return render_template("error.html", code=404, heading="Not in the cookbook",
+                           message="Wandered into the wrong kitchen: there's nothing at this address. "
+                                   "The recipe may have been renamed. Search for it, "
+                                   "or go back to the recipes.", find=True), 404
 
 
 @bp.app_errorhandler(400)

@@ -5,12 +5,15 @@
 {% block task_icon %}{{ icon("error", 16) }}{% endblock %}
 {% block task %}Error {{ code }}{% endblock %}
 {% block content %}
-{% call window(site_title, "error", id="error", cls="dialog", close=url_for('views.index')) %}
+{% call window(site_title, "error", id="error", cls="dialog", heading="p", close=url_for('views.index')) %}
   {{ icon("error", 40, cls="big") }}
   <div>
-    <h1>Error {{ code }}</h1>
+    <h1>{{ heading or ('Error ' ~ code) }}</h1>
     <p class="msg">{{ message }}</p>
-    <div class="btn-row end"><a class="btn default" href="{{ url_for('views.index') }}">OK</a></div>
+    <div class="btn-row end">
+      {% if find and menu_recipes %}<a class="btn" href="{{ url_for('views.index') }}#q" data-find>{{ icon("find", 16) }}Find a recipe...</a>{% endif %}
+      <a class="btn default" href="{{ url_for('views.index') }}">OK</a>
+    </div>
   </div>
 {% endcall %}
 {% endblock %}

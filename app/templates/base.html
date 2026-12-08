@@ -84,7 +84,7 @@
     </div>
 
     <div class="tray">
-      <button type="button" class="tray-btn theme-toggle" aria-label="Switch light and dark">{{ icon("contrast", 20) }}</button>
+      <button type="button" class="tray-btn theme-toggle" aria-label="Dark mode" title="Dark mode">{{ icon("contrast", 20) }}</button>
       {% if is_admin() %}
       <a class="tray-btn" href="{{ url_for('admin.home') }}" title="Signed in as chef">{{ icon("chef", 20) }}<span>chef</span></a>
       {% else %}
