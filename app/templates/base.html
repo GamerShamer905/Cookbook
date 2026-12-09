@@ -13,12 +13,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
   {%- if embed %}
   <base target="_top">
   {%- else %}
-  <script src="{{ url_for('static', filename='js/windows.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/games.js') }}" defer></script>
+  {#- Fetch a page as soon as you point at (or press) a link to it, so it opens at once. #}
+  <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/admin*"}}, {"not": {"href_matches": "/export/*"}}, {"not": {"href_matches": "/media/*"}}, {"not": {"href_matches": "/random"}}, {"not": {"selector_matches": "[download], [target], [rel~=nofollow], [data-open], [data-newwin]"}}]}, "eagerness": "moderate"}]}</script>
   {%- endif %}
   {% block head %}{% endblock %}
 </head>
@@ -27,7 +26,7 @@
   <a class="skip" href="#main">Skip to content</a>
   {%- endif %}
   <main id="main" class="desktop {% block main_class %}{% endblock %}">
-    {% with messages = get_flashed_messages() %}{% if messages %}
+    {% with messages = get_flashed_messages(category_filter=["message"]) %}{% if messages %}
       <ul class="flash" role="status">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
     {% endif %}{% endwith %}
     {% block content %}{% endblock %}
@@ -39,7 +38,7 @@
     <details class="start" id="start">
       <summary aria-label="Start menu">{{ icon("cookbook", 26) }}<span>Start</span></summary>
       <div class="start-menu">
-        <div class="start-banner" aria-hidden="true"><span>The <b>Cookbook</b></span></div>
+        <div class="start-banner" aria-hidden="true"><span>Food<b>scape</b></span></div>
         <div class="start-body">
           <ul class="start-items">
             <li><a href="{{ url_for('views.index') }}#q" data-find>{{ icon("find", 28) }}<span><u>F</u>ind a recipe...</span></a></li>
@@ -93,6 +92,14 @@
       <span class="clock" id="clock" aria-hidden="true"></span>
     </div>
   </nav>
+  {%- endif %}
+  {#- At the end of the body rather than deferred: open windows, the clock and the toolbar are put
+      back before the page first paints, so nothing jumps into place after it appears. #}
+  <script src="{{ url_for('static', filename='js/site.js') }}"></script>
+  {%- if not embed %}
+  <script src="{{ url_for('static', filename='js/windows.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/games.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/timers.js') }}"></script>
   {%- endif %}
 </body>
 </html>

@@ -45,6 +45,14 @@ CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS comments (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipe_id  INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+  name       TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comments_recipe ON comments(recipe_id, created_at);
 """
 
 
@@ -115,6 +123,41 @@ def set_setting(key: str, value: str):
     db.execute("INSERT INTO settings (key, value) VALUES (?, ?) "
                "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))
     db.commit()
+
+
+# ---- comments ----
+
+def comments_for(recipe_id: int) -> list[dict]:
+    rows = get_db().execute(
+        "SELECT * FROM comments WHERE recipe_id = ? ORDER BY created_at, id", (recipe_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def add_comment(recipe_id: int, name: str, body: str) -> int:
+    db = get_db()
+    cur = db.execute("INSERT INTO comments (recipe_id, name, body, created_at) VALUES (?, ?, ?, ?)",
+                     (recipe_id, name, body, now()))
+    db.commit()
+    return cur.lastrowid
+
+
+def delete_comment(comment_id: int) -> str | None:
+    """Removes a comment; returns its recipe's slug, or None if there was no such comment."""
+    db = get_db()
+    row = db.execute("SELECT r.slug FROM comments c JOIN recipes r ON r.id = c.recipe_id WHERE c.id = ?",
+                     (comment_id,)).fetchone()
+    if row is None:
+        return None
+    db.execute("DELETE FROM comments WHERE id = ?", (comment_id,))
+    db.commit()
+    return row["slug"]
+
+
+def recent_comments(limit: int = 20) -> list[dict]:
+    rows = get_db().execute(
+        "SELECT c.*, r.title, r.slug FROM comments c JOIN recipes r ON r.id = c.recipe_id "
+        "ORDER BY c.created_at DESC, c.id DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(r) for r in rows]
 
 
 # ---- reading ----

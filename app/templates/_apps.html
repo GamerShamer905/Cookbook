@@ -89,6 +89,33 @@
     <span class="grip" data-grip aria-hidden="true"></span>
   </section>
 
+  <section class="win float timers-app" id="timers" aria-labelledby="timers-title" data-icon="timer" data-w="360" hidden>
+    {{ float_bar("timers", "Kitchen Timer", "timer") }}
+    <div class="win-body">
+      <ul class="tm-list" id="tm-list" aria-label="Timers"></ul>
+      <p class="tm-empty" id="tm-empty">No timers running. Tap a time in a recipe's method, or set one here.</p>
+      <form class="tm-add" id="tm-add">
+        <label for="tm-min">Minutes:</label>
+        <input id="tm-min" type="number" min="1" max="600" step="1" value="10" inputmode="numeric">
+        <button class="btn" type="submit">{{ icon("timer", 16) }}Start</button>
+      </form>
+      <p class="sr" id="tm-say" aria-live="assertive"></p>
+    </div>
+    <span class="grip" data-grip aria-hidden="true"></span>
+  </section>
+  <template id="tm-row">
+    <li class="tm">
+      <div class="tm-head"><span class="tm-label"></span><b class="tm-left" role="timer"></b></div>
+      <p class="tm-from"></p>
+      <div class="tm-bar" aria-hidden="true"><span></span></div>
+      <div class="btn-row">
+        <button type="button" class="btn" data-tm="pause">Pause</button>
+        <button type="button" class="btn" data-tm="plus">+1 min</button>
+        <button type="button" class="btn" data-tm="cancel">Cancel</button>
+      </div>
+    </li>
+  </template>
+
   <template id="recipe-win">
     <section class="win float recipe-win" data-icon="doc" data-w="560" data-h="640" hidden>
       <div class="title-bar" data-drag>
@@ -104,6 +131,6 @@
       <span class="grip" data-grip aria-hidden="true"></span>
     </section>
   </template>
-  <template id="win-icons"><span data-i="g-max">{{ icon("g-max", 9) }}</span><span data-i="g-restore">{{ icon("g-restore", 8) }}</span>{% for n in ["chilli", "noodles", "news", "doc", "cookbook"] %}<span data-i="{{ n }}">{{ icon(n, 16) }}</span>{% endfor %}</template>
+  <template id="win-icons"><span data-i="g-max">{{ icon("g-max", 9) }}</span><span data-i="g-restore">{{ icon("g-restore", 8) }}</span>{% for n in ["chilli", "noodles", "news", "doc", "cookbook", "timer"] %}<span data-i="{{ n }}">{{ icon(n, 16) }}</span>{% endfor %}</template>
 </div>
 {%- endmacro %}

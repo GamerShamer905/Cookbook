@@ -285,10 +285,12 @@ def test_food_news_reader(client, monkeypatch):
 
 def test_desktop_files_and_terms(client):
     html = client.get("/desktop").get_data(as_text=True)
-    for name in ("chilli_<wbr>sweeper.exe", "noodle_<wbr>snake.exe", "terms.html"):
+    for name in ("chilli_<wbr>sweeper.exe", "noodle_<wbr>snake.exe", "boring_<wbr>legal_<wbr>stuff.html"):
         assert name in html
-    terms = client.get("/terms").get_data(as_text=True)
-    assert "terms.html - " in terms and "Dubai, United Arab Emirates" in terms and "pseudonym" in terms
+    old = client.get("/terms")
+    assert old.status_code == 301 and old.headers["Location"].endswith("/boring_legal_stuff.html")
+    terms = client.get("/boring_legal_stuff.html").get_data(as_text=True)
+    assert "boring_legal_stuff.html - " in terms and "Dubai, United Arab Emirates" in terms and "pseudonym" in terms
 
 
 def login(client):
@@ -319,7 +321,7 @@ def test_credit_field_and_terms_page(client):
     md = RECIPE_MD.replace("cook: 45 min\n", "cook: 45 min\ncredit: Adapted from Nigella Lawson\n")
     assert api_post(client, md=md).status_code in (200, 201)
     assert "credit → Adapted from Nigella Lawson" in client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
-    html = client.get("/terms").get_data(as_text=True)
+    html = client.get("/boring_legal_stuff.html").get_data(as_text=True)
     assert "Lemon Drizzle Cake" in html and "Adapted from Nigella Lawson" in html
     assert "<u>T</u>erms &amp; credits" in client.get("/").get_data(as_text=True)
 
@@ -367,22 +369,22 @@ def test_obsidian_export(client):
     assert r.status_code == 200
     z = zipfile.ZipFile(io.BytesIO(r.data))
     names = z.namelist()
-    assert "The Cookbook/The Cookbook.md" in names
-    assert "The Cookbook/Photos/lemon-drizzle-cake-1.jpg" in names and "The Cookbook/Photos/lemon-drizzle-cake-2.jpg" in names
-    cake = z.read("The Cookbook/Recipes/Lemon Drizzle Cake.md").decode()
+    assert "Foodscape/Foodscape.md" in names
+    assert "Foodscape/Photos/lemon-drizzle-cake-1.jpg" in names and "Foodscape/Photos/lemon-drizzle-cake-2.jpg" in names
+    cake = z.read("Foodscape/Recipes/Lemon Drizzle Cake.md").decode()
     assert "![[lemon-drizzle-cake-1.jpg]]" in cake and "![[lemon-drizzle-cake-2.jpg]]" in cake
     assert "[[Lemon Curd Quick|Lemon Curd]]" not in cake  # no such recipe title, left alone
-    assert "[[Lemon Curd]]" in cake and "Part of [[The Cookbook]]" in cake
-    assert "The Cookbook/Recipes/Lemon Curd Quick.md" in names  # "?" can't be in a file name
-    curd_note = z.read("The Cookbook/Recipes/Lemon Curd Quick.md").decode()
+    assert "[[Lemon Curd]]" in cake and "Part of [[Foodscape]]" in cake
+    assert "Foodscape/Recipes/Lemon Curd Quick.md" in names  # "?" can't be in a file name
+    curd_note = z.read("Foodscape/Recipes/Lemon Curd Quick.md").decode()
     assert "[[Lemon Drizzle Cake]]" in curd_note and "[[Lemon Curd Quick|Lemon Curd? Quick]]" in curd_note
-    index = z.read("The Cookbook/The Cookbook.md").decode()
+    index = z.read("Foodscape/Foodscape.md").decode()
     assert "- [[Lemon Curd Quick]]" in index and "- [[Lemon Drizzle Cake]]" in index
 
 
 def test_closing_the_cookbook_shows_the_desktop(client):
     home = client.get("/").get_data(as_text=True)
-    assert 'href="/desktop"' in home and "Close The Cookbook" in home
+    assert 'href="/desktop"' in home and "Close Foodscape" in home
     r = client.get("/desktop")
     assert r.status_code == 200
     page = r.get_data(as_text=True)
@@ -422,3 +424,81 @@ def test_export_all_recipes(client, app):
     assert body.index("title: Lemon Curd") < body.index("title: Lemon Drizzle Cake")
     chunks = re.split(r"\n\n(?=---\n)", body)
     assert [text.parse_markdown(c)["title"] for c in chunks] == ["Lemon Curd", "Lemon Drizzle Cake"]
+
+
+def test_static_files_are_fingerprinted_and_kept(client):
+    home = client.get("/").get_data(as_text=True)
+    m = re.search(r'href="(/static/css/site\.css\?v=[0-9a-f]{10})"', home)
+    assert m
+    r = client.get(m.group(1))
+    assert r.headers["Cache-Control"] == "public, max-age=31536000, immutable"
+    assert 'href="/static/fonts/pixelify-sans-latin.woff2"' in home  # must match the url() in fonts.css
+    assert "max-age=2592000" in client.get("/static/fonts/pixelify-sans-latin.woff2").headers["Cache-Control"]
+
+
+def test_public_pages_are_briefly_cacheable_but_not_for_the_chef(client, app):
+    assert api_post(client).status_code in (200, 201)
+    client.get("/r/lemon-drizzle-cake")  # the first visit makes the comment form's token
+    r = client.get("/r/lemon-drizzle-cake")
+    assert r.headers["Cache-Control"].startswith("private, max-age=60")
+    assert "Cookie" in r.headers["Vary"]
+    login(client)
+    assert "max-age=60" not in client.get("/r/lemon-drizzle-cake").headers.get("Cache-Control", "")
+    client.post("/admin/visibility", data={"private": "1", "csrf": csrf(client, "/admin/")})
+    visitor = app.test_client()
+    assert "max-age=60" not in visitor.get("/unlock").headers.get("Cache-Control", "")
+
+
+# ---- timers, temperatures and comments
+
+def test_temperatures_and_timers_in_the_method():
+    html = text.enrich("Bake at 180°C for 45 minutes, then rest for 1 hour 20 minutes.", timers=True)
+    assert 'data-c="180"' in html and 'data-f="350"' in html
+    assert 'data-secs="2700"' in html and 'data-secs="4800"' in html
+    f = text.enrich("Heat to 350F.")
+    assert 'data-c="180"' in f and "350F" not in f.split(">", 1)[0]
+    assert text.enrich("Use 2 cups") == "Use 2 cups"
+    assert "timer-chip" not in text.enrich('<a href="/x">5 minutes</a>', timers=False)
+
+
+def test_recipe_page_has_units_switch_and_timer_chips(client):
+    assert api_post(client).status_code in (200, 201)
+    html = client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
+    assert 'data-action="units"' in html and 'class="temp"' in html and 'id="i-timer"' in html
+
+
+def test_comments(client, app):
+    assert api_post(client).status_code in (200, 201)
+    url = "/r/lemon-drizzle-cake"
+    token = csrf(client, url)
+    r = client.post(url + "/comment", data={"csrf": token, "name": "Sam", "body": "Lovely <b>cake</b>"})
+    assert r.status_code == 302
+    html = client.get(url).get_data(as_text=True)
+    assert "Sam" in html and "Lovely &lt;b&gt;cake&lt;/b&gt;" in html and "Your comment is up" in html
+    # bots that fill the hidden field are dropped quietly
+    client.post(url + "/comment", data={"csrf": token, "name": "Bot", "body": "spam", "website": "x"})
+    assert "spam" not in client.get(url).get_data(as_text=True)
+    # too long
+    client.post(url + "/comment", data={"csrf": token, "body": "x" * 2000})
+    assert "x" * 2000 not in client.get(url).get_data(as_text=True)
+    # the chef can switch comments off and delete them
+    login(client)
+    admin = client.get("/admin/").get_data(as_text=True)
+    assert "Lovely" in admin
+    cid = re.search(r'/admin/comments/(\d+)/delete', admin).group(1)
+    tok = csrf(client, "/admin/")
+    client.post(f"/admin/comments/{cid}/delete", data={"csrf": tok})
+    client.post("/admin/comments", data={"csrf": tok, "comments": "0"})
+    html = client.get(url).get_data(as_text=True)
+    assert "Lovely" not in html and "switched off" in html
+
+
+def test_icons_come_from_one_cached_sprite(client, app):
+    home = client.get("/").get_data(as_text=True)
+    m = re.search(r'<use href="(/icons\.svg\?v=[0-9a-f]{10})#i-cookbook"/>', home)
+    assert m and "<rect" not in home.split("<main", 1)[1].split("sprites", 1)[0]
+    r = client.get(m.group(1))
+    assert r.mimetype == "image/svg+xml" and 'id="i-cookbook"' in r.get_data(as_text=True)
+    assert r.headers["Cache-Control"] == "public, max-age=31536000, immutable"
+    app.config["SITE_PASSWORD"] = "secret"
+    assert app.test_client().get(m.group(1)).status_code == 200  # the unlock page needs its icons too

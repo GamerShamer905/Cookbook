@@ -12,6 +12,7 @@ from fractions import Fraction
 import yaml
 from markupsafe import Markup, escape
 
+
 # ---------------------------------------------------------------- inline markup
 
 _LINK = re.compile(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]")
@@ -51,8 +52,98 @@ def paragraphs(text: str, links=None) -> list[Markup]:
     out = []
     for p in paras:
         lines = [re.sub(r"^[-*]\s+", "", ln.strip()) for ln in p.splitlines()]
-        out.append(Markup("<br>").join(inline(ln, links) for ln in lines))
+        out.append(enrich(Markup("<br>").join(inline(ln, links) for ln in lines)))
     return out
+
+
+def comment_paras(body: str) -> list[Markup]:
+    """A visitor's comment: escaped plain text, paragraphs and line breaks kept, nothing else."""
+    out = []
+    for p in re.split(r"\n\s*\n", body or ""):
+        p = p.strip()
+        if p:
+            out.append(Markup("<br>").join(escape(ln) for ln in p.splitlines()))
+    return out
+
+
+# ---------------------------------------------------------------- temperatures and timers
+# Both run on already-escaped HTML, on the text between tags only, so a URL or an attribute is
+# never touched.
+
+_TAG = re.compile(r"(<[^>]+>)")
+_TEMP = re.compile(r"(?<![\d.,])(\d{2,3})(?:\s?(?:°|º)\s?|\s?degrees\s?)?([CF])\b(?!['’]?\w)")
+_WORDNUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ten": 10, "half an": 0.5}
+_NUMW = r"(\d+(?:[.,]\d+)?|½|half an|an|a|one|two|three|four|five|ten)"
+_DUR = re.compile(
+    rf"(?<![\w.]){_NUMW}(?:\s?(?:-|–|to)\s?(\d+(?:[.,]\d+)?))?\s?(hours?|hrs?|minutes?|mins?|seconds?|secs?)\b"
+    r"(?:\s?(?:and\s)?(\d+)\s?(minutes?|mins?))?",
+    re.I,
+)
+
+
+def _oven_f(c: float) -> int:
+    """Celsius to the Fahrenheit a recipe would print: 180 -> 350, 200 -> 400, 170 -> 340."""
+    f = c * 9 / 5 + 32
+    q = round(f / 25) * 25
+    return q if c >= 100 and abs(q - f) <= 8 else round(f / 5) * 5
+
+
+def _oven_c(f: float) -> int:
+    """Fahrenheit to Celsius the same way: 350 -> 180, 425 -> 220, 375 -> 190."""
+    c = (f - 32) * 5 / 9
+    q = round(c / 10) * 10
+    return q if abs(q - c) <= 4 else round(c / 5) * 5
+
+
+def _temp(m) -> str:
+    n, unit = int(m.group(1)), m.group(2)
+    c, f = (n, _oven_f(n)) if unit == "C" else (_oven_c(n), n)
+    if not (20 <= c <= 300):  # not an oven or a pan: "50 C" in a sentence is more likely a typo than a temperature
+        return m.group(0)
+    return (f'<span class="temp" data-c="{c}" data-f="{f}" data-src="{unit}" '
+            f'title="{c}°C / {f}°F">{c}°C</span>')
+
+
+def _amount(word: str) -> float | None:
+    w = word.lower().replace(",", ".")
+    if w in _WORDNUM:
+        return _WORDNUM[w]
+    if w == "½":
+        return 0.5
+    try:
+        return float(w)
+    except ValueError:
+        return None
+
+
+def _timer(m) -> str:
+    lo = _amount(m.group(1))
+    if lo is None:
+        return m.group(0)
+    unit = m.group(3).lower()
+    per = 3600 if unit.startswith("h") else 1 if unit.startswith("s") else 60
+    secs = lo * per
+    if m.group(4):  # "1 hour 20 minutes"
+        secs += int(m.group(4)) * 60
+    secs = int(round(secs))
+    if not 5 <= secs <= 24 * 3600:
+        return m.group(0)
+    shown = m.group(0)
+    return (f'<button type="button" class="timer-chip" data-open="timers" data-secs="{secs}" '
+            f'data-label="{shown}" aria-label="Start a timer for {shown}">'
+            '<svg class="px" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-timer"></use></svg>'
+            f'{shown}</button>')
+
+
+def enrich(html: Markup, timers: bool = False) -> Markup:
+    """Temperatures become switchable °C/°F spans; with timers, durations become timer buttons."""
+    parts = _TAG.split(str(html))
+    for i in range(0, len(parts), 2):  # even items are text, odd ones are tags
+        t = _TEMP.sub(_temp, parts[i])
+        if timers:
+            t = _DUR.sub(_timer, t)
+        parts[i] = t
+    return Markup("".join(parts))
 
 
 # ---------------------------------------------------------------- quantities
@@ -107,9 +198,9 @@ def items(text: str, kind: str, links=None) -> list[dict]:
         if line.startswith("#"):
             out.append({"head": line.lstrip("#").strip()})
         elif kind == "ingredients":
-            out.append({"html": ingredient_html(line, links)})
+            out.append({"html": enrich(ingredient_html(line, links))})
         else:
-            out.append({"html": inline(line, links)})
+            out.append({"html": enrich(inline(line, links), timers=kind == "method")})
     return out
 
 

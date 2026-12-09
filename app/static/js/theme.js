@@ -13,3 +13,6 @@
   }
   if (mq.addEventListener) mq.addEventListener("change", follow); else if (mq.addListener) mq.addListener(follow);
 })();
+// The headline ticker carries on from where it was on the last page instead of starting again:
+// every page starts its 80-second crawl at the same point in a shared clock.
+document.documentElement.style.setProperty("--crawl-at", -(Date.now() / 1000 % 80).toFixed(2) + "s");

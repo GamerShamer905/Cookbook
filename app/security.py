@@ -10,7 +10,7 @@ from flask import abort, current_app, redirect, request, session, url_for
 
 from . import db
 
-OPEN_ENDPOINTS = {"static", "views.unlock", "views.healthz", "admin.login"}
+OPEN_ENDPOINTS = {"static", "views.unlock", "views.healthz", "views.icon_sprite", "admin.login"}
 
 
 def same(a: str, b: str) -> bool:
@@ -63,12 +63,12 @@ _attempts: dict[str, deque] = defaultdict(deque)
 WINDOW, LIMIT = 15 * 60, 10
 
 
-def throttled(key: str) -> bool:
+def throttled(key: str, limit: int = LIMIT) -> bool:
     q = _attempts[key]
     cutoff = time.monotonic() - WINDOW
     while q and q[0] < cutoff:
         q.popleft()
-    return len(q) >= LIMIT
+    return len(q) >= limit
 
 
 def record_failure(key: str):
@@ -100,7 +100,7 @@ def init_app(app):
         resp.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-            "script-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
+            "script-src 'self' 'inline-speculation-rules'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
         )
         locked = request.endpoint != "static" and (current_app.config["SITE_PASSWORD"] or is_private())
         if locked or request.blueprint == "admin":

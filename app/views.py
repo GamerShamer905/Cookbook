@@ -5,10 +5,10 @@ import random
 import re
 from datetime import datetime
 
-from flask import (Blueprint, abort, current_app, redirect, render_template, request,
+from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import db, media, news, security, text
+from . import db, icons, media, news, security, text
 
 bp = Blueprint("views", __name__)
 
@@ -128,7 +128,53 @@ def recipe(slug):
         tips=text.paragraphs(r["tips"], links),
         more=more[:3], jsonld=_jsonld(r),
         embed=request.args.get("embed") == "1",
+        comments=[dict(c, when=_date(c["created_at"]), paras=text.comment_paras(c["body"]))
+                  for c in db.comments_for(r["id"])],
+        comments_on=comments_open(),
+        draft=session.pop("comment_draft", None),
     )
+
+
+# ---- comments: anyone can leave one; the chef can delete them or turn comments off in /admin
+
+COMMENT_MAX, NAME_MAX, COMMENTS_PER_15_MIN = 1500, 40, 5
+
+
+def comments_open() -> bool:
+    return db.get_setting("comments", "1") != "0"
+
+
+@bp.route("/r/<slug>/comment", methods=["POST"])
+def comment(slug):
+    r = db.get_recipe(slug)
+    if r is None:
+        abort(404)
+    back = url_for("views.recipe", slug=slug) + "#comments"
+    name = " ".join(request.form.get("name", "").split())[:NAME_MAX] or "Anonymous"
+    body = request.form.get("body", "").strip().replace("\r\n", "\n")
+    if request.form.get("website"):  # the hidden field only robots fill in: look done, save nothing
+        return redirect(back)
+    if not comments_open():
+        flash("Comments are switched off at the moment.", "comment")
+        return redirect(back)
+    error = None
+    key = f"comment:{request.remote_addr}"
+    if len(body) < 2:
+        error = "Write something first."
+    elif len(body) > COMMENT_MAX:
+        error = f"That's a bit long. Keep it under {COMMENT_MAX} characters."
+    elif len(re.findall(r"https?://|www\.", body)) > 2:
+        error = "Too many links. Comments can have two at most."
+    elif security.throttled(key, COMMENTS_PER_15_MIN):
+        error = "You've posted a lot just now. Wait fifteen minutes, go and have a snack."
+    if error:
+        flash(error, "comment")
+        session["comment_draft"] = {"name": name if name != "Anonymous" else "", "body": body[:COMMENT_MAX]}
+        return redirect(back)
+    security.record_failure(key)  # counts towards the limit above
+    db.add_comment(r["id"], name, body)
+    flash("Thanks! Your comment is up.", "comment")
+    return redirect(back)
 
 
 def _jsonld(r) -> str:
@@ -156,11 +202,29 @@ def desktop():
     return render_template("desktop.html")
 
 
-@bp.route("/terms")
+@bp.route("/boring_legal_stuff.html")
 def terms():
     credited = [r for r in db.all_recipes() if r.get("credit")]
-    return render_template("terms.html", credited=credited,
+    return render_template("boring_legal_stuff.html", credited=credited,
                            news_url=current_app.config["NEWS_URL"] or "https://www.bbc.co.uk/news")
+
+
+@bp.route("/icons.svg")
+def icon_sprite():
+    """All the pixel icons in one file; pages point into it, and the browser keeps it for a year."""
+    doc, version = icons.sprite()
+    resp = current_app.response_class(doc, mimetype="image/svg+xml")
+    if request.args.get("v") == version:
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    else:
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+    return resp
+
+
+@bp.route("/terms")
+def old_terms():
+    """The terms used to live here."""
+    return redirect(url_for("views.terms"), 301)
 
 
 @bp.route("/random")

@@ -1,4 +1,4 @@
-"""The Cookbook: a small Flask app for a home kitchen's recipes.
+"""Foodscape: a small Flask app for a home kitchen's recipes.
 
 Everything it keeps lives in one data folder (COOKBOOK_DATA, /data in Docker):
 cookbook.db (SQLite), images/ (resized photos) and secret_key.
@@ -42,7 +42,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     env = os.environ.get
     app.config.update(
         DATA_DIR=env("COOKBOOK_DATA", "data"),
-        SITE_TITLE=env("SITE_TITLE", "The Cookbook"),
+        SITE_TITLE=env("SITE_TITLE", "Foodscape"),
         SITE_TAGLINE=env("SITE_TAGLINE", "A kitchen notebook"),
         SITE_PASSWORD=env("SITE_PASSWORD", ""),  # set it to lock the whole site behind a code
         NEWS_URL=env("NEWS_URL", "https://www.bbc.com/news/topics/ck58x1wp59nt"),  # ticker headlines; empty = none
@@ -73,10 +73,12 @@ def create_app(test_config: dict | None = None) -> Flask:
 
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from . import admin, api, db, exports, icons, security, views
+    from . import admin, api, caching, db, exports, icons, security, views
 
     app.jinja_env.globals["icon"] = icons.icon
+    app.jinja_env.globals["icon_symbol"] = icons.symbol
     db.init_app(app)
+    caching.init_app(app)  # before security, so its no-store on locked pages is seen and kept
     security.init_app(app)
     app.register_blueprint(views.bp)
     app.register_blueprint(admin.bp)

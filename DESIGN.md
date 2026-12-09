@@ -145,5 +145,5 @@ Do:
 - Do draw new icons as text grids in app/icons.py with the existing palette.
 - Do keep recipe text in Atkinson Hyperlegible at 17px or larger.
 - Do size controls for fingers on touch screens (about 40px), keep phones to one column, and follow the device's light or dark setting.
-- Do keep motion to the set in the full text (window zoom, menu slide, page paint-in, Start unroll, ticker crawl), all calmed under reduced motion.
+- Do keep motion to the set in the full text (window zoom, menu slide, a quick page crossfade, Start unroll, ticker crawl), all calmed under reduced motion.
 Full: .impeccable/design-full.md (read a section when you need its detail)

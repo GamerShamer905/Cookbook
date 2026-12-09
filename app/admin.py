@@ -39,7 +39,29 @@ def logout():
 @bp.route("/")
 @security.admin_required
 def home():
-    return render_template("admin/list.html", recipes=db.all_recipes(), private=security.is_private())
+    return render_template("admin/list.html", recipes=db.all_recipes(), private=security.is_private(),
+                           comments_on=db.get_setting("comments", "1") != "0",
+                           comments=db.recent_comments(30))
+
+
+@bp.route("/comments", methods=["POST"])
+@security.admin_required
+def comments_switch():
+    on = request.form.get("comments") == "1"
+    db.set_setting("comments", "1" if on else "0")
+    flash("Comments are on." if on else "Comments are off. Old ones stay up; nobody can post new ones.")
+    return redirect(url_for("admin.home"))
+
+
+@bp.route("/comments/<int:comment_id>/delete", methods=["POST"])
+@security.admin_required
+def delete_comment(comment_id):
+    slug = db.delete_comment(comment_id)
+    if slug is None:
+        abort(404)
+    flash("Comment deleted.", "comment" if request.form.get("back") == "recipe" else "message")
+    back = request.form.get("back")
+    return redirect(url_for("views.recipe", slug=slug) + "#comments" if back == "recipe" else url_for("admin.home"))
 
 
 @bp.route("/visibility", methods=["POST"])

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cookbook · Paperbacks</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --wall: #f2ede3; --ink: #1f1b16; --soft: #5c544a; --cream: #f7f1e1; --wood: #8a6544; --wood-dark: #6b4b30;
+    --Breakfast: #1c6f80; --Mains: #d4561f; --Sides: #2c7d48; --Desserts: #b72a63; --Baking: #946a06; --Drinks: #66469a;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--wall); color: var(--ink); scrollbar-color: var(--wood) var(--wall); }
+  body { margin: 0; font: 400 18px/1.6 Lora, Georgia, serif; }
+  ::selection { background: var(--Baking); color: #fff; }
+  a { color: inherit; text-underline-offset: 3px; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--Mains); outline-offset: 3px; }
+  .sans { font-family: "Josefin Sans", sans-serif; }
+
+  header { display: grid; grid-template-columns: 1fr auto; gap: 16px 30px; align-items: end; max-width: 1180px; margin: 0 auto; padding: 36px clamp(16px, 4vw, 40px) 10px; }
+  header a { text-decoration: none; }
+  header h1 { margin: 0; font: 700 clamp(36px, 5vw, 58px)/1 "Josefin Sans", sans-serif; letter-spacing: -0.01em; }
+  header p { margin: 6px 0 0; font-style: italic; color: var(--soft); }
+  .search { display: flex; flex-direction: column; gap: 4px; font: 600 13px "Josefin Sans", sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+  .search input { width: min(320px, 100%); padding: 10px 12px; border: 2px solid var(--ink); background: #fffdf7; font: 400 17px Lora, serif; letter-spacing: 0; text-transform: none; }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 60px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 22px 0 8px; }
+  .legend button { display: flex; align-items: center; gap: 8px; padding: 6px 12px 4px; border: 0; border-bottom: 4px solid var(--c, var(--ink)); background: none; font: 600 15px "Josefin Sans", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; opacity: 0.55; }
+  .legend button[aria-pressed=true] { opacity: 1; }
+
+  /* the shelf of spines */
+  .shelf { display: flex; align-items: flex-end; gap: 3px; min-height: 420px; padding: 24px 18px 0; border-bottom: 18px solid var(--wood); box-shadow: 0 14px 0 -8px var(--wood-dark); overflow-x: auto; }
+  .spine { --c: var(--ink); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; flex: none; width: var(--w); height: var(--h); padding: 14px 0 12px; background: linear-gradient(var(--c) 0 14%, var(--cream) 14% 86%, var(--c) 86%); color: var(--ink); text-decoration: none; box-shadow: inset 2px 0 0 #fff4, inset -3px 0 0 #0002; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s; }
+  .spine:hover, .spine:focus-visible { transform: translateY(-26px) rotate(-1.5deg); outline-offset: 2px; }
+  .spine .t { writing-mode: vertical-rl; transform: rotate(180deg); margin: auto 0; font: 700 16px/1 "Josefin Sans", sans-serif; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 70%; }
+  .spine .no { font: 700 12px "Josefin Sans", sans-serif; color: #fff; }
+  .spine .dot { width: 18px; height: 12px; border-radius: 50%; background: var(--cream); }
+  .spine.dim { opacity: 0.25; }
+  .bookend { flex: none; width: 70px; height: 150px; margin-left: 10px; background: linear-gradient(135deg, #cfc6b5, #a99d86); clip-path: polygon(0 100%, 0 30%, 30% 0, 100% 0, 100% 100%); }
+  .shelfnote { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 18px; color: var(--soft); font-size: 16px; }
+  .btn { display: inline-block; padding: 9px 16px 7px; border: 2px solid var(--ink); background: none; font: 600 15px "Josefin Sans", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: var(--ink); color: var(--wall); }
+
+  /* an open book */
+  .crumb { display: inline-block; margin: 20px 0 18px; font: 600 15px "Josefin Sans", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; }
+  .spread { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); background: #fffdf6; box-shadow: 0 24px 40px -24px #0007; }
+  .cover { --c: var(--ink); display: grid; grid-template-rows: auto 1fr auto; min-height: 640px; background: var(--c); color: #fff; }
+  .cover .band { padding: 18px 26px; font: 600 15px "Josefin Sans", sans-serif; letter-spacing: 0.16em; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .cover .mid { display: flex; flex-direction: column; justify-content: center; padding: 30px 28px; background: var(--cream); color: var(--ink); border-block: 3px solid #fff8; text-align: center; }
+  .cover h1 { margin: 0 0 14px; font: 700 clamp(34px, 4vw, 50px)/1.02 "Josefin Sans", sans-serif; text-wrap: balance; }
+  .cover .rule { width: 60%; height: 2px; margin: 0 auto 14px; background: var(--c); }
+  .cover .mid p { margin: 0; font-style: italic; }
+  .cover .foot { display: grid; grid-template-columns: repeat(3, 1fr); padding: 18px 26px 22px; font: 400 15px "Josefin Sans", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+  .cover .foot b { display: block; font-size: 21px; letter-spacing: 0; text-transform: none; }
+  .pages { padding: 34px clamp(20px, 3.4vw, 48px) 40px; border-left: 1px solid #e6dcc6; box-shadow: inset 22px 0 26px -24px #0004; }
+  .pages h2 { margin: 0 0 10px; font: 700 15px "Josefin Sans", sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--c); }
+  .scale { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font: 600 15px "Josefin Sans", sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+  .scale button { width: 34px; height: 34px; border: 2px solid var(--ink); border-radius: 50%; background: none; font-size: 18px; line-height: 1; cursor: pointer; }
+  .scale button:hover { background: var(--ink); color: #fff; }
+  .scale output { font: 700 24px "Josefin Sans", sans-serif; min-width: 2ch; text-align: center; letter-spacing: 0; }
+  .ings { list-style: none; margin: 0 0 28px; padding: 0; }
+  .ings h3 { margin: 12px 0 2px; font: italic 400 17px Lora, serif; color: var(--soft); }
+  .ings label { display: flex; gap: 12px; align-items: baseline; padding: 4px 0; cursor: pointer; }
+  .ings input { width: 17px; height: 17px; margin: 0; accent-color: var(--c); transform: translateY(2px); }
+  .ings input:checked + span { color: #9a9084; text-decoration: line-through; }
+  .ings .q { font-weight: 600; font-variant-numeric: oldstyle-nums; }
+  .ings .q.scaled { color: var(--c); }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 34px 1fr; width: 100%; padding: 8px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .step .n { font: 700 20px/1.4 "Josefin Sans", sans-serif; color: var(--c); }
+  .step:hover .t { text-decoration: underline; text-decoration-color: var(--c); }
+  .step.done .t { color: #9a9084; text-decoration: line-through; }
+  .tip { margin-top: 24px; padding-top: 16px; border-top: 2px solid var(--c); font-style: italic; }
+  .clear { margin-top: 14px; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 40px; font-size: 15px; color: var(--soft); }
+
+  @media (max-width: 860px) {
+    header { grid-template-columns: 1fr; }
+    .spread { grid-template-columns: 1fr; }
+    .cover { min-height: 420px; }
+    .shelf { min-height: 330px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spine { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="#"><h1>The Cookbook</h1><p>Recipes I love, and want to share with you.</p></a>
+  <label class="search">Search the shelf<input id="q" type="search" placeholder="Title or ingredient" autocomplete="off"></label>
+</header>
+<main id="app"></main>
+<footer>Sample recipes for a design mockup. A spine's height is how long the recipe takes; its width is how many steps.</footer>
+<script src="shared/data.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/switch.js"></script>
+<script>
+(function () {
+  var app = document.getElementById("app"), q = "", course = "", e = K.esc;
+  function list() {
+    var hits = K.find(q, course), c = K.counts();
+    var shelf = K.recipes.slice().sort(function (a, b) { return K.courses.indexOf(a.course) - K.courses.indexOf(b.course); });
+    app.innerHTML = '<div class="legend" role="group" aria-label="Course">' + ['<button aria-pressed="' + !course + '" data-c="">All</button>'].concat(K.courses.filter(function (k) { return c[k]; }).map(function (k) {
+      return '<button style="--c:var(--' + k + ')" aria-pressed="' + (course === k) + '" data-c="' + k + '">' + k + "</button>";
+    })).join("") + "</div>" +
+      '<div class="shelf">' + shelf.map(function (r) {
+        var on = hits.indexOf(r) !== -1;
+        return '<a class="spine' + (on ? "" : " dim") + '" href="#r-' + r.slug + '" style="--c:var(--' + r.course + ");--h:" + (270 + Math.min(110, K.total(r))) + "px;--w:" + (40 + r.steps.length * 5) + 'px"' + (on ? "" : ' tabindex="-1" aria-hidden="true"') + '><span class="no">' + r.no + '</span><span class="t">' + e(r.title) + '</span><span class="dot"></span></a>';
+      }).join("") + '<span class="bookend" aria-hidden="true"></span></div>' +
+      '<div class="shelfnote"><span>' + (hits.length ? hits.length + " of " + K.recipes.length + " books stand out" : "No book on the shelf matches that.") + '</span><a class="btn" href="#r-' + K.surprise().slug + '">Pick one for me</a></div>';
+    app.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { course = b.dataset.c; list(); }; });
+  }
+  function recipe(r) {
+    var j = -1;
+    app.innerHTML = '<a class="crumb" href="#">← Back to the shelf</a><article class="spread" style="--c:var(--' + r.course + ')">' +
+      '<section class="cover"><div class="band"><span>' + r.course + "</span><span>No. " + r.no + '</span></div><div class="mid"><h1>' + e(r.title) + '</h1><div class="rule"></div><p>' + e(r.intro) + "</p></div>" +
+      '<div class="foot"><span>Prep<b>' + K.time(r.prep) + "</b></span><span>Cook<b>" + K.time(r.cook) + "</b></span><span>Level<b>" + r.difficulty + "</b></span></div></section>" +
+      '<section class="pages"><div class="scale">Serves <button type="button" data-less aria-label="Fewer servings">−</button><output data-serves aria-live="polite"></output><button type="button" data-more aria-label="More servings">+</button></div>' +
+      '<h2>Ingredients</h2><ul class="ings">' + K.items(r).map(function (it) {
+        j++;
+        if (it.h) return "<li><h3>" + e(it.h) + "</h3></li>";
+        return '<li><label><input type="checkbox" data-tick="' + it.i + '"><span><span class="q" data-q="' + j + '"></span> ' + e(it.ing[2]) + "</span></label></li>";
+      }).join("") + '</ul><h2>Method</h2><ol class="steps">' + r.steps.map(function (s, i) {
+        return '<li><button type="button" class="step" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t">' + e(s.t) + "</span></button></li>";
+      }).join("") + '</ol><p class="tip">' + e(r.tip) + '</p><button class="btn clear" type="button" data-reset>Clear ticks</button></section></article>';
+    K.wire(app, r);
+  }
+  document.getElementById("q").addEventListener("input", function (ev) { q = ev.target.value; if (location.hash) location.hash = ""; else list(); });
+  K.route(function (r) { r ? recipe(r) : list(); window.scrollTo(0, 0); });
+})();
+</script>
+</body>
+</html>

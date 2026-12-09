@@ -30,6 +30,43 @@
   </fieldset>
 </form>
 
+<form method="post" action="{{ url_for('admin.comments_switch') }}">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <fieldset>
+    <legend>Comments</legend>
+    <div class="radio-row">
+      <label><input type="radio" name="comments" value="1"{% if comments_on %} checked{% endif %}> On: anyone can post</label>
+      <label><input type="radio" name="comments" value="0"{% if not comments_on %} checked{% endif %}> Off: no new comments</label>
+      <button class="btn" type="submit">Apply</button>
+    </div>
+    {% if comments %}
+    <div class="field list-field cm-admin">
+      <table class="details">
+        <thead><tr><th scope="col">Comment</th><th scope="col" class="hide-sm">Recipe</th><th scope="col" class="right">Delete</th></tr></thead>
+        <tbody>
+          {% for c in comments %}
+          <tr>
+            <td><b>{{ c.name }}</b>: {{ c.body|truncate(90) }}</td>
+            <td class="hide-sm"><a href="{{ url_for('views.recipe', slug=c.slug) }}#c{{ c.id }}">{{ c.title }}</a></td>
+            <td class="right">
+              <button class="btn" type="submit" form="del-{{ c.id }}">Delete</button>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="hint">No comments yet.</p>
+    {% endif %}
+  </fieldset>
+</form>
+{% for c in comments %}
+<form id="del-{{ c.id }}" method="post" action="{{ url_for('admin.delete_comment', comment_id=c.id) }}" data-confirm="Delete this comment from {{ c.name }}?" hidden>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+</form>
+{% endfor %}
+
 <div class="field list-field">
   <table class="details">
     <thead><tr><th scope="col">Name</th><th scope="col" class="hide-sm">Course</th><th scope="col" class="right">Open</th></tr></thead>

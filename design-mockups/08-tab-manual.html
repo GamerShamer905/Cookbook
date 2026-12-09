@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cookbook · Tabbed manual</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --Breakfast: #e8b100; --Mains: #d4561c; --Sides: #3f9b3a; --Desserts: #7b4fb0; --Baking: #9a5a2c; --Drinks: #1f8a8a; --All: #2d3a8c;
+    --board: var(--All); --leaf: rgba(255, 253, 246, 0.9); --ink: #17161a; --soft: #4d4a52; --verm: #e0321b;
+    --mono: "IBM Plex Mono", ui-monospace, monospace; --head: Figtree, sans-serif; --rail: 64px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--board); color: var(--ink); scrollbar-color: var(--ink) var(--board); transition: background-color 90ms steps(2); }
+  body { margin: 0; padding-right: var(--rail); font: 400 17px/26px "EB Garamond", Garamond, serif; }
+  ::selection { background: var(--ink); color: #fff; }
+  a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* the stepped tab rail down the fore edge */
+  .rail { position: fixed; top: 0; right: 0; bottom: 0; width: var(--rail); display: flex; flex-direction: column; gap: 2px; padding: 12px 0; z-index: 5; }
+  .tab { --c: var(--All); position: relative; flex: var(--n) 1 0; min-height: 54px; margin-left: 14px; padding: 10px 0; border: 0; border-radius: 0 6px 6px 0; background: var(--c); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: margin 90ms steps(2); }
+  .tab span { writing-mode: vertical-rl; font: 700 13px var(--head); letter-spacing: 0.12em; text-transform: uppercase; }
+  .tab[aria-current] { margin-left: -6px; border-radius: 0; }
+  .tab.light { color: var(--ink); }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 32px clamp(14px, 3vw, 34px) 70px; display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: 28px; }
+  .margin { padding-top: 34px; color: #fff; }
+  .margin.light { color: var(--ink); }
+  .margin .brand { display: block; font: 700 22px/1.1 var(--head); text-decoration: none; color: inherit; }
+  .margin p { margin: 8px 0 22px; font: 400 15px/21px var(--head); }
+  .margin label { display: block; font: 700 12px var(--head); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+  .margin input { width: 100%; padding: 8px; border: 0; border-radius: 0; background: var(--leaf); color: var(--ink); font: 400 15px var(--mono); }
+
+  /* the acetate leaf: punched at the binding edge */
+  .leaf { position: relative; padding: 34px clamp(22px, 4vw, 56px) 46px clamp(48px, 5vw, 70px); background: var(--leaf); box-shadow: 6px 6px 0 -2px #0002; }
+  .leaf::before, .leaf::after { content: ""; position: absolute; left: 16px; top: 46px; width: 16px; height: 16px; border-radius: 50%; background: var(--board); }
+  .leaf::after { top: auto; bottom: 46px; }
+  .row { display: grid; grid-template-columns: 150px minmax(0, 62ch); column-gap: 24px; }
+  .hd { margin: 0; padding-top: 4px; font: 700 13px/20px var(--head); letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); }
+  .leaf h1 { margin: 0 0 6px; font: 700 clamp(34px, 4.6vw, 52px)/1.02 var(--head); letter-spacing: -0.02em; text-wrap: balance; }
+  .leaf .lede { margin: 0 0 26px; font-size: 21px; line-height: 30px; font-style: italic; }
+  .sect { padding: 18px 0; border-top: 1px solid #17161a33; }
+  .toc { list-style: none; margin: 0; padding: 0; }
+  .toc a { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 4px 0; text-decoration: none; }
+  .toc a span:first-child { text-decoration: underline; text-decoration-color: #17161a44; }
+  .toc a:hover span:first-child { text-decoration-color: var(--ink); }
+  .toc small { font: 400 14px var(--mono); color: var(--soft); }
+  .errata { display: inline-block; margin: 4px 0; padding: 6px 12px; background: var(--verm); color: #fff; font: 500 14px var(--mono); transform: rotate(-1deg); }
+  .btn { display: inline-block; margin-top: 10px; padding: 8px 14px; border: 1.5px solid var(--ink); background: transparent; font: 700 14px var(--head); letter-spacing: 0.04em; text-decoration: none; cursor: pointer; }
+  .btn:active { transform: translate(1px, 1px); }
+
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 24px; font: 400 15px var(--mono); }
+  .serves { display: inline-flex; align-items: center; gap: 8px; }
+  .serves button { width: 28px; height: 28px; border: 1.5px solid var(--ink); background: transparent; font: 500 16px var(--mono); cursor: pointer; }
+  .serves output { min-width: 2ch; text-align: center; font-weight: 500; }
+  .ings { list-style: none; margin: 0; padding: 0; }
+  .ings .sub { margin-top: 10px; font: 700 13px var(--head); letter-spacing: 0.1em; text-transform: uppercase; color: var(--soft); }
+  .ings label { display: grid; grid-template-columns: 26px 96px 1fr; align-items: baseline; gap: 8px; padding: 3px 0; cursor: pointer; }
+  /* ticking punches a hole through the leaf, showing the board */
+  .ings input { appearance: none; width: 18px; height: 18px; margin: 0; border-radius: 50%; border: 1.5px dashed #17161a88; transform: translateY(3px); cursor: pointer; }
+  .ings input:checked { border: 0; background: var(--board); box-shadow: inset 1px 2px 2px #0006; }
+  .ings input:checked ~ span { color: var(--soft); text-decoration: line-through; }
+  .ings .q { font: 400 15px var(--mono); }
+  .ings .q.scaled { font-weight: 500; text-decoration: underline; text-decoration-color: var(--board); text-decoration-thickness: 3px; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .step .n { font: 500 15px var(--mono); }
+  .step .m { font: 400 14px var(--mono); color: var(--soft); white-space: nowrap; }
+  .step:hover .t { text-decoration: underline; }
+  .step.done { opacity: 0.45; }
+  .step.done .n { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-top: 4px; border-radius: 50%; background: var(--board); color: transparent; box-shadow: inset 1px 2px 2px #0006; }
+  footer { max-width: 1120px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 34px) 30px; font: 400 14px var(--head); color: #fff; }
+  footer.light { color: var(--ink); }
+
+  @media (max-width: 860px) {
+    .page { grid-template-columns: 1fr; }
+    .margin { padding-top: 0; margin-bottom: 18px; }
+    .row { grid-template-columns: 1fr; }
+    .hd { margin-bottom: 6px; }
+    :root { --rail: 46px; }
+    .tab { margin-left: 8px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html, .tab { transition: none; } }
+</style>
+</head>
+<body>
+<nav class="rail" id="rail" aria-label="Sections"></nav>
+<div class="page">
+  <aside class="margin" id="margin">
+    <a class="brand" href="#">The Cookbook</a>
+    <p>Recipes I love, and want to share with you.</p>
+    <label for="q">Search</label><input id="q" type="search" placeholder="lemon, eggs" autocomplete="off">
+  </aside>
+  <main class="leaf" id="app"></main>
+</div>
+<footer id="foot">Sample recipes for a design mockup. Each tab is as tall as its section is long. Ticking an ingredient punches it out.</footer>
+<script src="shared/data.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/switch.js"></script>
+<script>
+(function () {
+  var app = document.getElementById("app"), rail = document.getElementById("rail"), q = "", section = "All", e = K.esc;
+  var LIGHT = { Breakfast: 1 };
+  function board(name) {
+    document.documentElement.style.setProperty("--board", "var(--" + name + ")");
+    ["margin", "foot"].forEach(function (id) { document.getElementById(id).classList.toggle("light", !!LIGHT[name]); });
+  }
+  function tabs(active) {
+    var c = K.counts();
+    rail.innerHTML = ["All"].concat(K.courses.filter(function (k) { return c[k]; })).map(function (k) {
+      var n = k === "All" ? 2 : c[k];
+      return '<button class="tab' + (LIGHT[k] ? " light" : "") + '" style="--c:var(--' + k + ");--n:" + n + '" data-s="' + k + '"' + (active === k ? ' aria-current="true"' : "") + "><span>" + k + "</span></button>";
+    }).join("");
+    rail.querySelectorAll("[data-s]").forEach(function (b) {
+      b.onclick = function () { section = b.dataset.s; if (location.hash) location.hash = ""; else list(); };
+    });
+  }
+  function list() {
+    tabs(section); board(section);
+    var rs = K.find(q, section === "All" ? "" : section), groups = "";
+    K.courses.forEach(function (k) {
+      var mine = rs.filter(function (r) { return r.course === k; });
+      if (mine.length) groups += '<div class="row sect"><h2 class="hd">' + k + '</h2><ul class="toc">' + mine.map(function (r) {
+        return '<li><a href="#r-' + r.slug + '"><span>' + e(r.title) + "</span><small>" + K.time(K.total(r)) + " · p." + (r.no * 4) + "</small></a></li>";
+      }).join("") + "</ul></div>";
+    });
+    app.innerHTML = '<div class="row"><span class="hd">Section</span><div><h1>' + (section === "All" ? "Contents" : section) + '</h1><p class="lede">' + (section === "All" ? "Every recipe, by section. Pull a tab on the right to jump to one." : "Recipes filed under " + section.toLowerCase() + ".") + "</p></div></div>" +
+      (groups || '<div class="row sect"><span class="hd">Errata</span><div><span class="errata">Nothing in the manual matches that search.</span></div></div>') +
+      '<div class="row sect"><span class="hd">Or</span><div><a class="btn" href="#r-' + K.surprise().slug + '">Open at a random page</a></div></div>';
+  }
+  function recipe(r) {
+    tabs(r.course); board(r.course);
+    var j = -1;
+    app.innerHTML = '<div class="row"><span class="hd">' + r.course + " · p." + (r.no * 4) + "</span><div><h1>" + e(r.title) + '</h1><p class="lede">' + e(r.intro) + "</p></div></div>" +
+      '<div class="row sect"><h2 class="hd">At a glance</h2><div class="facts"><span>prep ' + K.time(r.prep) + "</span><span>cook " + K.time(r.cook) + "</span><span>" + r.difficulty.toLowerCase() + '</span><span class="serves">serves <button type="button" data-less aria-label="Fewer servings">−</button><output data-serves aria-live="polite"></output><button type="button" data-more aria-label="More servings">+</button></span></div></div>' +
+      '<div class="row sect"><h2 class="hd">Ingredients</h2><ul class="ings">' + K.items(r).map(function (it) {
+        j++;
+        if (it.h) return '<li class="sub">' + e(it.h) + "</li>";
+        return '<li><label><input type="checkbox" data-tick="' + it.i + '"><span class="q" data-q="' + j + '"></span><span>' + e(it.ing[2]) + "</span></label></li>";
+      }).join("") + "</ul></div>" +
+      '<div class="row sect"><h2 class="hd">Method</h2><ol class="steps">' + r.steps.map(function (s, i) {
+        return '<li><button type="button" class="step" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t">' + e(s.t) + '</span><span class="m">' + K.time(s.m) + "</span></button></li>";
+      }).join("") + "</ol></div>" +
+      '<div class="row sect"><h2 class="hd">Note</h2><div><p style="margin:0">' + e(r.tip) + '</p><a class="btn" href="#">Back to contents</a> <button class="btn" type="button" data-reset>Patch the holes</button></div></div>';
+    K.wire(app, r);
+  }
+  document.getElementById("q").addEventListener("input", function (ev) { q = ev.target.value; if (location.hash) location.hash = ""; else list(); });
+  K.route(function (r) { r ? recipe(r) : list(); window.scrollTo(0, 0); });
+})();
+</script>
+</body>
+</html>

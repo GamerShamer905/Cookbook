@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cookbook · Pack label</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --shelf: #ecebe7; --white: #ffffff; --black: #121212; --soft: #555; --brand: #c4401b; --brand-ink: #fff;
+    --green: #2b7a33; --amber: #f2a81d; --red: #c22d22; --narrow: "Archivo Narrow", "Arial Narrow", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--shelf); color: var(--black); scrollbar-color: var(--black) var(--shelf); }
+  body { margin: 0; font: 400 17px/1.5 Archivo, sans-serif; }
+  ::selection { background: var(--brand); color: var(--brand-ink); }
+  a { color: inherit; text-underline-offset: 3px; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 0 clamp(14px, 4vw, 40px); background: var(--brand); color: var(--brand-ink); min-height: 72px; }
+  .logo { display: flex; align-items: baseline; gap: 12px; text-decoration: none; }
+  .logo b { font: 800 26px/1 Archivo, sans-serif; letter-spacing: -0.02em; font-stretch: 112%; }
+  .logo span { font: 400 15px var(--narrow); }
+  .bar .search { margin-left: auto; display: flex; flex: 1 1 260px; max-width: 380px; background: var(--white); }
+  .bar input { flex: 1; min-width: 0; border: 0; padding: 10px 12px; background: transparent; color: var(--black); }
+  .bar input::placeholder { color: #666; }
+  main { max-width: 1180px; margin: 0 auto; padding: 28px clamp(14px, 4vw, 40px) 60px; }
+  h1, h2, h3 { margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .chips button { padding: 6px 12px; border: 1.5px solid var(--black); border-radius: 999px; background: var(--white); font: 600 15px var(--narrow); cursor: pointer; }
+  .chips [aria-pressed=true] { background: var(--black); color: var(--white); }
+
+  /* the shelf: a sortable table */
+  table { width: 100%; border-collapse: collapse; background: var(--white); font-variant-numeric: tabular-nums; }
+  th { text-align: left; font: 700 13px var(--narrow); letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 3px solid var(--black); padding: 0; }
+  th button { width: 100%; padding: 12px 14px; border: 0; background: none; text-align: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+  th button::after { content: ""; display: inline-block; margin-left: 6px; border: 5px solid transparent; vertical-align: 1px; }
+  th[aria-sort=ascending] button::after { border-bottom-color: currentColor; vertical-align: 4px; }
+  th[aria-sort=descending] button::after { border-top-color: currentColor; vertical-align: -2px; }
+  td { padding: 12px 14px; border-bottom: 1px solid #ddd; vertical-align: middle; }
+  tr:hover td { background: #fff4ef; }
+  td a { font: 700 19px/1.2 Archivo, sans-serif; text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+  td small { display: block; font: 400 14px var(--narrow); color: var(--soft); }
+  .num { text-align: right; }
+  th.num button { text-align: right; }
+  .none td { padding: 30px 14px; text-align: center; }
+
+  /* traffic lights, in the usual front-of-pack shape */
+  .lights { display: flex; gap: 4px; }
+  .light { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 70px; padding: 6px 6px 7px; border: 1.5px solid var(--black); border-radius: 36px 36px 10px 10px; font: 700 15px/1.1 var(--narrow); text-align: center; background: var(--white); }
+  .light small { font: 400 12px/1.2 var(--narrow); text-transform: uppercase; letter-spacing: 0.04em; }
+  .light.g { background: var(--green); color: #fff; } .light.a { background: var(--amber); } .light.r { background: var(--red); color: #fff; }
+  .key { margin: 12px 0 0; font: 400 14px var(--narrow); color: var(--soft); }
+
+  /* the back of the pack */
+  .back { display: inline-block; margin-bottom: 18px; font: 600 15px var(--narrow); }
+  .pack { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-items: start; }
+  .front { padding: 26px; background: var(--white); border-top: 10px solid var(--brand); }
+  .front h1 { font: 800 clamp(36px, 4.6vw, 56px)/0.98 Archivo, sans-serif; font-stretch: 112%; letter-spacing: -0.025em; text-wrap: balance; }
+  .front .sub { margin: 10px 0 18px; font: 400 18px var(--narrow); }
+  .front .lights { margin: 18px 0 6px; }
+  .front .light { flex: 1; }
+  .scale { display: flex; align-items: center; gap: 12px; margin-top: 20px; padding: 12px 14px; border: 1.5px solid var(--black); }
+  .scale b { font: 700 15px var(--narrow); text-transform: uppercase; letter-spacing: 0.04em; margin-right: auto; }
+  .scale button { width: 36px; height: 36px; border: 1.5px solid var(--black); border-radius: 50%; background: var(--white); font-size: 20px; line-height: 1; cursor: pointer; }
+  .scale button:hover { background: var(--black); color: var(--white); }
+  .scale output { font: 800 24px Archivo, sans-serif; min-width: 2ch; text-align: center; }
+  .panel { background: var(--white); border: 2px solid var(--black); }
+  .panel h2 { padding: 10px 16px; background: var(--black); color: var(--white); font: 700 15px var(--narrow); letter-spacing: 0.08em; text-transform: uppercase; }
+  .panel .in { padding: 14px 16px 18px; }
+  .itable { width: 100%; }
+  .itable td { padding: 7px 0; border-bottom: 1px solid #e3e3e3; }
+  .itable td:first-child { width: 28px; }
+  .itable td:last-child { text-align: right; font-weight: 700; white-space: nowrap; }
+  .itable .q.scaled { color: var(--brand); }
+  .itable tr.sub td { padding-top: 14px; font: 700 13px var(--narrow); letter-spacing: 0.06em; text-transform: uppercase; border-bottom: 2px solid var(--black); }
+  .itable input { width: 18px; height: 18px; margin: 0; accent-color: var(--black); vertical-align: -3px; }
+  .itable tr:has(input:checked) td { color: #888; text-decoration: line-through; }
+  .contains { margin: 14px 0 0; font-size: 15px; }
+  .itable strong, .contains strong { font-weight: 800; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .step { display: grid; grid-template-columns: 44px 1fr; gap: 12px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid #e3e3e3; background: none; text-align: left; cursor: pointer; }
+  .step .n { display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--black); border-radius: 50%; font: 800 16px Archivo, sans-serif; }
+  .step .t small { display: block; margin-top: 4px; font: 400 14px var(--narrow); color: var(--soft); }
+  .step.done .t { color: #888; text-decoration: line-through; }
+  .step.done .n { background: var(--black); color: var(--white); }
+  .step:hover .n { border-color: var(--brand); }
+  .stack { display: grid; gap: 18px; }
+  .tip { font: 400 16px/1.5 Archivo, sans-serif; }
+  .tip b { display: inline-block; margin-right: 6px; padding: 1px 8px; background: var(--brand); color: var(--brand-ink); font: 700 13px/1.6 var(--narrow); text-transform: uppercase; }
+  .linkbtn { display: inline-block; margin-top: 16px; padding: 10px 16px; border: 2px solid var(--black); background: var(--white); font: 700 15px var(--narrow); text-decoration: none; cursor: pointer; }
+  .linkbtn:hover { background: var(--black); color: var(--white); }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 clamp(14px, 4vw, 40px) 40px; font: 400 14px var(--narrow); color: var(--soft); }
+
+  @media (max-width: 860px) {
+    .pack { grid-template-columns: 1fr; }
+    .hide-sm { display: none; }
+    td .lights .light { min-width: 54px; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="logo" href="#"><b>The Cookbook</b><span>Recipes I love, and want to share with you.</span></a>
+  <div class="search" role="search"><input id="q" type="search" placeholder="Search recipes and ingredients" aria-label="Search recipes and ingredients"></div>
+</header>
+<main id="app"></main>
+<footer>Sample recipes for a design mockup. Allergens are picked out in bold the way packs do it, from a simple word list, so check them yourself.</footer>
+<script src="shared/data.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/switch.js"></script>
+<script>
+(function () {
+  var app = document.getElementById("app"), q = "", course = "", sort = { by: "title", dir: 1 }, e = K.esc;
+  var ALLERGENS = [["milk", /\b(butter|cream|yoghurt|milk|feta)\b/i], ["eggs", /\beggs?\b/i], ["gluten", /\b(flour|noodles|udon|ramen|oats|naan)\b/i], ["soya", /\b(soy|miso)\b/i]];
+  function bolden(text) {
+    var out = e(text);
+    ALLERGENS.forEach(function (a) { out = out.replace(new RegExp(a[1].source, "gi"), function (m) { return "<strong>" + m + "</strong>"; }); });
+    return out;
+  }
+  function contains(r) {
+    return ALLERGENS.filter(function (a) { return r.ingredients.some(function (i) { return !i.h && a[1].test(i[2]); }); }).map(function (a) { return a[0]; });
+  }
+  function lights(r) {
+    var t = K.total(r), active = r.steps.filter(function (s) { return s.a; }).reduce(function (n, s) { return n + s.m; }, 0);
+    return '<div class="lights">' +
+      '<span class="light ' + (t < 30 ? "g" : t < 70 ? "a" : "r") + '"><small>Time</small>' + K.time(t) + "</span>" +
+      '<span class="light ' + (active < 12 ? "g" : active < 25 ? "a" : "r") + '"><small>Hands on</small>' + active + " min</span>" +
+      '<span class="light ' + (r.difficulty === "Easy" ? "g" : "a") + '"><small>Effort</small>' + r.difficulty + "</span></div>";
+  }
+  function list() {
+    var rs = K.find(q, course).slice().sort(function (a, b) {
+      var x = sort.by === "time" ? K.total(a) : sort.by === "serves" ? a.serves : a.title, y = sort.by === "time" ? K.total(b) : sort.by === "serves" ? b.serves : b.title;
+      return (x > y ? 1 : x < y ? -1 : 0) * sort.dir;
+    }), c = K.counts();
+    function th(key, label, cls) {
+      return '<th scope="col" class="' + (cls || "") + '"' + (sort.by === key ? ' aria-sort="' + (sort.dir > 0 ? "ascending" : "descending") + '"' : "") + '><button type="button" data-sort="' + key + '">' + label + "</button></th>";
+    }
+    app.innerHTML = '<div class="chips" role="group" aria-label="Course">' + ['<button aria-pressed="' + !course + '" data-c="">All recipes</button>'].concat(K.courses.filter(function (k) { return c[k]; }).map(function (k) {
+      return '<button aria-pressed="' + (course === k) + '" data-c="' + k + '">' + k + "</button>";
+    })).join("") + "</div>" +
+      "<table><caption class=\"key\" style=\"caption-side:bottom;text-align:left\">Lights: green is quick or easy, amber takes some time, red means plan ahead.</caption><thead><tr>" + th("title", "Recipe") + '<th scope="col" class="hide-sm">At a glance</th>' + th("time", "Ready in", "num") + th("serves", "Serves", "num") + "</tr></thead><tbody>" +
+      (rs.length ? rs.map(function (r) {
+        return '<tr><td><a href="#r-' + r.slug + '">' + e(r.title) + "</a><small>" + r.course + " · " + e(r.cuisine) + '</small></td><td class="hide-sm">' + lights(r) + '</td><td class="num">' + K.time(K.total(r)) + '</td><td class="num">' + r.serves + "</td></tr>";
+      }).join("") : '<tr class="none"><td colspan="4">Nothing on the shelf matches that.</td></tr>') + "</tbody></table>" +
+      '<a class="linkbtn" href="#r-' + K.surprise().slug + '">Surprise me</a>';
+    app.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { course = b.dataset.c; list(); }; });
+    app.querySelectorAll("[data-sort]").forEach(function (b) { b.onclick = function () { sort = { by: b.dataset.sort, dir: sort.by === b.dataset.sort ? -sort.dir : 1 }; list(); }; });
+  }
+  function recipe(r) {
+    var j = -1, al = contains(r);
+    app.innerHTML = '<a class="back" href="#">← Back to the shelf</a><div class="pack">' +
+      '<section class="front"><h1>' + e(r.title) + '</h1><p class="sub">' + r.course + " · " + e(r.cuisine) + "</p><p>" + e(r.intro) + "</p>" + lights(r) +
+      '<div class="scale"><b>Makes</b><button type="button" data-less aria-label="Fewer servings">−</button><output data-serves aria-live="polite"></output><button type="button" data-more aria-label="More servings">+</button><span>' + r.unit + "</span></div>" +
+      '<p class="tip" style="margin-top:20px"><b>Tip</b>' + e(r.tip) + "</p></section>" +
+      '<div class="stack"><section class="panel"><h2>Ingredients</h2><div class="in"><table class="itable"><tbody>' + K.items(r).map(function (it) {
+        j++;
+        if (it.h) return '<tr class="sub"><td colspan="3">' + e(it.h) + "</td></tr>";
+        var id = "i" + it.i;
+        return '<tr><td><input type="checkbox" id="' + id + '" data-tick="' + it.i + '"></td><td><label for="' + id + '">' + bolden(it.ing[2]) + '</label></td><td><span class="q" data-q="' + j + '"></span></td></tr>';
+      }).join("") + "</tbody></table>" + (al.length ? '<p class="contains">Contains <strong>' + al.join(", ") + "</strong>.</p>" : "") + "</div></section>" +
+      '<section class="panel"><h2>Cooking instructions</h2><div class="in"><ol class="steps">' + r.steps.map(function (s, i) {
+        return '<li><button type="button" class="step" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t">' + e(s.t) + "<small>" + K.time(s.m) + (s.a ? ", hands on" : s.heat ? ", on the heat" : ", leave it") + "</small></span></button></li>";
+      }).join("") + '</ol><button class="linkbtn" type="button" data-reset>Clear ticks</button></div></section></div></div>';
+    K.wire(app, r);
+  }
+  document.getElementById("q").addEventListener("input", function (ev) { q = ev.target.value; if (location.hash) location.hash = ""; else list(); });
+  K.route(function (r) { r ? recipe(r) : list(); window.scrollTo(0, 0); });
+})();
+</script>
+</body>
+</html>

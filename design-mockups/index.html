@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cookbook · 12 mockups</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root { --paper: #f4f2ec; --ink: #161616; --soft: #555149; --rule: #d8d3c7; }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); color: var(--ink); }
+  body { margin: 0; font: 400 17px/1.55 "Instrument Sans", sans-serif; }
+  ::selection { background: var(--ink); color: var(--paper); }
+  :focus-visible { outline: 2px solid #d63c22; outline-offset: 3px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 40px) 64px; }
+  h1 { margin: 0; font: 400 clamp(44px, 6vw, 72px)/0.95 "Instrument Serif", serif; letter-spacing: -0.01em; }
+  .lede { max-width: 62ch; margin: 14px 0 34px; color: var(--soft); font-size: 18px; }
+  ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  li a { display: grid; grid-template-columns: 220px minmax(0, 1fr) 24px; gap: 24px; align-items: baseline; padding: 18px 0; border-bottom: 1px solid var(--rule); color: var(--ink); text-decoration: none; }
+  li a:hover { background: #fff; }
+  li b { font: 400 26px/1.1 "Instrument Serif", serif; }
+  li span { color: var(--soft); }
+  li i { font-style: normal; transition: transform 0.2s; }
+  li a:hover i { transform: translateX(4px); }
+  .note { margin-top: 28px; font-size: 15px; color: var(--soft); }
+  @media (max-width: 700px) { li a { grid-template-columns: 1fr 24px; } li span { grid-column: 1; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The Cookbook, twelve ways</h1>
+  <p class="lede">Twelve working mockups of the same site. Each one has the same eight sample recipes, search, course filters and surprise me, and every recipe page lets you tick ingredients, scale the servings and tap steps when they're done. Ticks are saved in your browser, so they carry across mockups.</p>
+  <ol>
+    <li><a href="01-seed-packets.html"><b>Seed packets</b><span>Recipes as allotment seed packets on a rack. A strip on each packet shows when it needs your hands and when it's on the heat.</span><i>→</i></a></li>
+    <li><a href="02-index-cards.html"><b>Index cards</b><span>A card box with tabbed dividers for each course. Typed cards lift out on hover; a recipe is two cards side by side.</span><i>→</i></a></li>
+    <li><a href="03-exercise-book.html"><b>Exercise book</b><span>A school food-tech book: contents on the left page, the recipe on the right, and red-pen ticks as you go.</span><i>→</i></a></li>
+    <li><a href="04-pack-label.html"><b>Pack label</b><span>Supermarket packaging. Traffic lights for time and effort, a sortable shelf table, and allergens in bold.</span><i>→</i></a></li>
+    <li><a href="05-chalkboard.html"><b>Specials board</b><span>A café chalkboard with today's specials. Wipe the board for three new ones.</span><i>→</i></a></li>
+    <li><a href="06-paperbacks.html"><b>Paperbacks</b><span>A shelf of colour-banded spines, one colour per course. A spine's height is how long it takes.</span><i>→</i></a></li>
+    <li><a href="07-transit-map.html"><b>Line map</b><span>Each course is a line and each recipe a stop. The method is a journey you tick off station by station.</span><i>→</i></a></li>
+    <li><a href="08-tab-manual.html"><b>Tabbed manual</b><span>A ring-bound manual with a tab rail down the right edge. Each section changes the board colour, and ticking punches a hole.</span><i>→</i></a></li>
+    <li><a href="09-cooking-score.html"><b>Cooking score</b><span>The method drawn as a score: hands-on steps on one side, waiting on the other, block length as time.</span><i>→</i></a></li>
+    <li><a href="10-title-wall.html"><b>Tonight</b><span>A dark streaming-style wall with rows like "Ready in half an hour". The tile you're on grows.</span><i>→</i></a></li>
+    <li><a href="11-catalogue.html"><b>Catalogue</b><span>Every recipe gets a catalogue number and a plot of its method in white lines on black.</span><i>→</i></a></li>
+    <li><a href="12-specimen.html"><b>Specimen</b><span>A type specimen. Drag the slider and the letters get heavier with more servings or more time.</span><i>→</i></a></li>
+  </ol>
+  <p class="note">All of it is plain HTML, CSS and JavaScript with self-hosted fonts. The recipes are samples.</p>
+</main>
+</body>
+</html>

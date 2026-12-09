@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cookbook · Catalogue</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --black: #0d0d0d; --line: #f2f0ea; --soft: #a9a69e; --rule: #ffffff26;
+    --Breakfast: #f2c230; --Mains: #e5502e; --Sides: #4fae68; --Desserts: #ec79b0; --Baking: #d1964a; --Drinks: #4596dc;
+    --mono: "Chivo Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--black); color: var(--line); color-scheme: dark; scrollbar-color: #333 var(--black); }
+  body { margin: 0; font: 400 17px/1.55 "Familjen Grotesk", sans-serif; }
+  ::selection { background: var(--line); color: var(--black); }
+  a { color: inherit; text-underline-offset: 3px; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 1px solid var(--line); outline-offset: 4px; }
+  .mono { font-family: var(--mono); }
+
+  header { display: flex; flex-wrap: wrap; gap: 14px 40px; align-items: baseline; max-width: 1200px; margin: 0 auto; padding: 26px clamp(16px, 4vw, 40px); border-bottom: 1px solid var(--rule); }
+  header a { text-decoration: none; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; font-size: 15px; }
+  header p { margin: 0; color: var(--soft); font-size: 15px; }
+  header input { margin-left: auto; width: min(300px, 100%); padding: 8px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; font: 400 15px var(--mono); }
+  header input:focus { outline: none; border-bottom-color: var(--line); }
+  main { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 60px; }
+
+  /* colour code strips: four blocks spell course, time, level, serves */
+  .code { display: inline-flex; gap: 3px; }
+  .code i { width: 16px; height: 16px; background: var(--c); }
+  .code i.off { background: none; box-shadow: inset 0 0 0 1px #ffffff40; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 18px 0; border-bottom: 1px solid var(--rule); font-size: 13px; color: var(--soft); }
+  .legend button { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--soft); cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; }
+  .legend button i { width: 12px; height: 12px; background: var(--c); }
+  .legend button[aria-pressed=true] { color: var(--line); text-decoration: underline; text-underline-offset: 5px; }
+
+  .index { list-style: none; margin: 0; padding: 0; }
+  .index a { display: grid; grid-template-columns: 150px 120px 1fr 110px 92px; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--rule); text-decoration: none; }
+  .index .no { font: 500 30px/1 var(--mono); letter-spacing: -0.02em; }
+  .index .t { font-size: 15px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); transition: color 0.2s; }
+  .index .tm { font: 400 14px var(--mono); color: var(--soft); text-align: right; }
+  .index svg { width: 92px; height: 46px; }
+  .index path { fill: var(--black); stroke: var(--soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .index a:hover path { stroke: var(--c); }
+  .index a:hover .t, .index a:focus-visible .t { color: var(--line); }
+  .index a:hover .no, .index a:focus-visible .no { color: var(--c); }
+  .none { padding: 40px 0; font: 400 15px var(--mono); color: var(--soft); }
+  .btn { display: inline-block; margin-top: 22px; padding: 9px 16px; border: 1px solid var(--line); background: none; font: 400 14px var(--mono); text-decoration: none; cursor: pointer; letter-spacing: 0.04em; }
+  .btn:hover { background: var(--line); color: var(--black); }
+
+  /* the sleeve */
+  .pager { display: flex; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid var(--rule); font: 400 14px var(--mono); }
+  .pager a { text-decoration: none; color: var(--soft); }
+  .pager a:hover { color: var(--line); }
+  .sleeve { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; padding: 34px 0; border-bottom: 1px solid var(--rule); }
+  .plot { aspect-ratio: 1; display: grid; place-items: center; background: #050505; }
+  .plot svg { width: 78%; height: auto; }
+  .plot path { fill: var(--black); stroke: var(--line); stroke-width: 1.4; vector-effect: non-scaling-stroke; transition: stroke-width 0.25s; }
+  .plot path.done { stroke: #ffffff55; }
+  .plot path.now { stroke: var(--c); stroke-width: 3; }
+  .label .no { font: 500 clamp(64px, 9vw, 120px)/0.9 var(--mono); letter-spacing: -0.04em; color: var(--c); }
+  .label h1 { margin: 18px 0 8px; font-size: 18px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+  .label p { margin: 0 0 22px; max-width: 46ch; color: #d8d5cd; }
+  .spec { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0 0 22px; font: 400 14px var(--mono); }
+  .spec dt { color: var(--soft); }
+  .spec dd { margin: 0; }
+  .scale { display: flex; align-items: center; gap: 12px; font: 400 14px var(--mono); }
+  .scale button { width: 32px; height: 32px; border: 1px solid var(--line); background: none; cursor: pointer; font: 400 16px var(--mono); }
+  .scale button:hover { background: var(--line); color: var(--black); }
+  .scale output { min-width: 2ch; text-align: center; font-size: 22px; }
+  .tracks { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 44px; padding-top: 28px; }
+  .tracks h2 { margin: 0 0 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--soft); }
+  .ings { list-style: none; margin: 0; padding: 0; }
+  .ings .sub { margin-top: 14px; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); }
+  .ings label { display: grid; grid-template-columns: 22px 86px 1fr; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+  .ings input { appearance: none; width: 14px; height: 14px; margin: 0; border: 1px solid var(--line); transform: translateY(1px); cursor: pointer; }
+  .ings input:checked { background: var(--c); border-color: var(--c); }
+  .ings .q { font: 400 15px var(--mono); }
+  .ings .q.scaled { color: var(--c); }
+  .ings input:checked ~ span { color: #6f6c66; text-decoration: line-through; }
+  .steps { list-style: none; margin: 0; padding: 0; }
+  .step { display: grid; grid-template-columns: 54px 1fr 70px; gap: 12px; width: 100%; padding: 11px 0; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; cursor: pointer; }
+  .step .n { font: 400 14px var(--mono); color: var(--soft); padding-top: 2px; }
+  .step .m { font: 400 14px var(--mono); color: var(--soft); text-align: right; padding-top: 2px; }
+  .step:hover .t { text-decoration: underline; text-decoration-color: var(--c); }
+  .step.done .t { color: #6f6c66; text-decoration: line-through; }
+  .note { margin-top: 22px; color: #d8d5cd; }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 36px; font: 400 13px var(--mono); color: var(--soft); }
+
+  @media (max-width: 860px) {
+    .sleeve, .tracks { grid-template-columns: 1fr; }
+    .index a { grid-template-columns: 100px 1fr 70px; }
+    .index .code, .index svg { display: none; }
+    .index .no { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .plot path, .index .t { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="#">The Cookbook</a>
+  <p>Recipes I love, and want to share with you.</p>
+  <input id="q" type="search" placeholder="search / CB 004 / lemon" aria-label="Search by number, name or ingredient">
+</header>
+<main id="app"></main>
+<footer>Sample recipes for a design mockup. Each plot is the method: one line per step, its peak is how hot the step runs and where it sits in the cooking time. Codes read course, time, level, serves.</footer>
+<script src="shared/data.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/switch.js"></script>
+<script>
+(function () {
+  var app = document.getElementById("app"), q = "", course = "", e = K.esc;
+  function cb(r) { return "CB " + String(r.no).padStart(3, "0"); }
+  function code(r) {
+    var t = K.total(r);
+    return '<span class="code" style="--c:var(--' + r.course + ')" title="' + r.course + ", " + K.time(t) + ", " + r.difficulty + ", serves " + r.serves + '">' +
+      "<i></i>" + "<i" + (t > 45 ? "" : ' class="off"') + "></i>" + "<i" + (r.difficulty !== "Easy" ? "" : ' class="off"') + "></i>" + "<i" + (r.serves > 4 ? "" : ' class="off"') + "></i></span>";
+  }
+  // One line per step. Its peak sits where the step falls in the total time, and rises with heat.
+  function plot(r) {
+    var total = r.steps.reduce(function (n, s) { return n + s.m; }, 0), at = 0, gap = 100 / (r.steps.length + 3), out = "";
+    r.steps.forEach(function (s, i) {
+      var mid = (at + s.m / 2) / total * 100, w = Math.max(6, s.m / total * 100), y = gap * (i + 2.4), h = 6 + s.heat * 9 + (s.a ? 4 : 0), d = "M0 " + y;
+      for (var x = 0; x <= 100; x += 2) {
+        var k = Math.exp(-Math.pow((x - mid) / (w / 2.2), 2)), wob = Math.sin(x * 1.7 + i * 3) * 0.6 * k;
+        d += " L" + x + " " + (y - k * h + wob).toFixed(2);
+      }
+      out += '<path data-line="' + i + '" d="' + d + ' L100 100 L0 100 Z"/>';
+      at += s.m;
+    });
+    return '<svg viewBox="0 -6 100 106" aria-hidden="true" preserveAspectRatio="xMidYMid meet">' + out + "</svg>";
+  }
+  function list() {
+    var c = K.counts(), term = q.replace(/^cb\s*0*/i, "");
+    var rs = /^\d+$/.test(term) ? K.recipes.filter(function (r) { return String(r.no) === term; }) : K.find(q, course);
+    app.innerHTML = '<div class="legend" role="group" aria-label="Course">' + ['<button aria-pressed="' + !course + '" data-c="" style="--c:var(--line)"><i></i>All</button>'].concat(K.courses.filter(function (k) { return c[k]; }).map(function (k) {
+      return '<button aria-pressed="' + (course === k) + '" data-c="' + k + '" style="--c:var(--' + k + ')"><i></i>' + k + "</button>";
+    })).join("") + "</div>" +
+      (rs.length ? '<ul class="index">' + rs.map(function (r) {
+        return '<li><a href="#r-' + r.slug + '" style="--c:var(--' + r.course + ')"><span class="no">' + cb(r) + "</span>" + code(r) + '<span class="t">' + e(r.title) + '</span><span class="tm">' + K.time(K.total(r)) + "</span>" + plot(r) + "</a></li>";
+      }).join("") + "</ul>" : '<p class="none">No entry in the catalogue matches.</p>') +
+      '<a class="btn" href="#r-' + K.surprise().slug + '">Random number</a>';
+    app.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { course = b.dataset.c; list(); }; });
+  }
+  function recipe(r) {
+    var j = -1, i = K.recipes.indexOf(r), prev = K.recipes[(i + K.recipes.length - 1) % K.recipes.length], next = K.recipes[(i + 1) % K.recipes.length];
+    app.innerHTML = '<nav class="pager" aria-label="Catalogue"><a href="#r-' + prev.slug + '">← ' + cb(prev) + '</a><a href="#">index</a><a href="#r-' + next.slug + '">' + cb(next) + " →</a></nav>" +
+      '<article style="--c:var(--' + r.course + ')"><div class="sleeve"><div class="plot">' + plot(r) + '</div><div class="label"><div class="no">' + cb(r) + "</div><h1>" + e(r.title) + "</h1><p>" + e(r.intro) + "</p>" +
+      '<dl class="spec"><dt>course</dt><dd>' + r.course + "</dd><dt>origin</dt><dd>" + e(r.cuisine) + "</dd><dt>prep</dt><dd>" + K.time(r.prep) + "</dd><dt>cook</dt><dd>" + K.time(r.cook) + "</dd><dt>level</dt><dd>" + r.difficulty.toLowerCase() + "</dd><dt>code</dt><dd>" + code(r) + "</dd></dl>" +
+      '<div class="scale">serves <button type="button" data-less aria-label="Fewer servings">−</button><output data-serves aria-live="polite"></output><button type="button" data-more aria-label="More servings">+</button></div></div></div>' +
+      '<div class="tracks"><section><h2>Ingredients</h2><ul class="ings">' + K.items(r).map(function (it) {
+        j++;
+        if (it.h) return '<li class="sub">' + e(it.h) + "</li>";
+        return '<li><label><input type="checkbox" data-tick="' + it.i + '"><span class="q" data-q="' + j + '"></span><span>' + e(it.ing[2]) + "</span></label></li>";
+      }).join("") + '</ul><p class="note">' + e(r.tip) + '</p></section><section><h2>Method</h2><ol class="steps">' + r.steps.map(function (s, k) {
+        return '<li><button type="button" class="step" data-step="' + k + '"><span class="n">' + String.fromCharCode(65) + (k + 1) + '</span><span class="t">' + e(s.t) + '</span><span class="m">' + K.time(s.m) + "</span></button></li>";
+      }).join("") + '</ol><button class="btn" type="button" data-reset>Reset</button></section></div></article>';
+    function paint(st) {
+      var n = -1;
+      r.steps.forEach(function (s, k) { if (n === -1 && st.steps.indexOf(k) === -1) n = k; });
+      app.querySelectorAll(".sleeve [data-line]").forEach(function (p) { var k = +p.dataset.line; p.classList.toggle("done", st.steps.indexOf(k) !== -1); p.classList.toggle("now", k === n); });
+    }
+    paint(K.wire(app, r, { onStep: function (k, on, st) { paint(st); }, onReset: paint }));
+  }
+  document.getElementById("q").addEventListener("input", function (ev) { q = ev.target.value; if (location.hash) location.hash = ""; else list(); });
+  K.route(function (r) { r ? recipe(r) : list(); window.scrollTo(0, 0); });
+})();
+</script>
+</body>
+</html>

@@ -2,7 +2,8 @@
 // the browser itself once you make it smaller. Drag a window by its title bar, resize it from the
 // grip in the corner, minimise it to the taskbar or maximise it. Open windows come back where you
 // left them when you go to another page. Opening, minimising and restoring use the Windows 98
-// zoom: a title bar flies between the icon or taskbar button and the window.
+// zoom: a title bar flies between the icon or taskbar button and the window, and the window's
+// body rolls down out of the title bar (closing and minimising roll it back up first).
 (function () {
   "use strict";
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -30,7 +31,9 @@
   var rectOf = function (el) { return el ? el.getBoundingClientRect() : null; };
 
   // ---- the zoom: a title bar flies from one rectangle to another
-  var zoom = function (from, to, ms) {
+  // With `fade` the bar also fades out on its way (closing with no icon to fly to).
+  // Given a run `r`, the run owns the ghost so halt() can cancel it.
+  var zoom = function (from, to, ms, fade, r) {
     return new Promise(function (done) {
       if (still.matches || !from || !to || !to.width || !from.width || !document.body.animate) { done(); return; }
       var g = document.createElement("div");
@@ -39,26 +42,81 @@
       g.style.cssText = "left:" + to.left + "px;top:" + to.top + "px;width:" + to.width + "px;height:" + to.height + "px";
       document.body.appendChild(g);
       var a = g.animate([
-        { transform: "translate(" + (from.left - to.left) + "px," + (from.top - to.top) + "px) scale(" + from.width / to.width + "," + from.height / to.height + ")" },
-        { transform: "none" }
+        { transform: "translate(" + (from.left - to.left) + "px," + (from.top - to.top) + "px) scale(" + from.width / to.width + "," + from.height / to.height + ")", opacity: 1 },
+        { transform: "none", opacity: fade ? 0 : 1 }
       ], { duration: ms || 240, easing: "cubic-bezier(0.3, 0, 0.2, 1)" });
+      if (r) r.ghost = a;
       // A background tab can pause the animation; never leave a window waiting on it.
       var over = false, end = function () { if (over) return; over = true; g.remove(); done(); };
       a.onfinish = end; a.oncancel = end;
       setTimeout(end, (ms || 240) + 120);
     });
   };
-  // Show a window only once its zoom lands.
+
+  // ---- the roll: the body unrolls out of the title bar, or rolls back up into it. Reduced motion
+  // swaps the movement for a short fade. One run per window, so a newer action can cancel it.
+  var runs = new WeakMap();
+  var halt = function (el) {
+    var r = runs.get(el);
+    if (!r) return;
+    runs.delete(el);
+    r.dead = true;
+    if (r.a) r.a.cancel();
+    if (r.ghost) {
+      // Cancelling drops the transform at once; take the ghost off now rather than at the async cancel event.
+      var gt = r.ghost.effect && r.ghost.effect.target;
+      r.ghost.cancel();
+      if (gt) gt.remove();
+    }
+    clearTimeout(r.timer);
+    el.style.visibility = "";
+    delete el.dataset.leaving;
+  };
+  var settle = function (el, r) {
+    if (r.a) r.a.cancel();
+    if (runs.get(el) === r) runs.delete(el);
+  };
+  // Resolves true when it ran to the end, false if something cancelled it.
+  var roll = function (el, out, r) {
+    return new Promise(function (done) {
+      var box = rectOf(el), tb = rectOf(bar(el));
+      if (!el.animate || !box || !tb || !box.height) { done(!r.dead); return; }
+      var ms, a;
+      if (still.matches) {
+        ms = out ? 90 : 120;
+        a = el.animate([{ opacity: out ? 1 : 0 }, { opacity: out ? 0 : 1 }], { duration: ms, easing: "ease-out", fill: out ? "forwards" : "none" });
+      } else {
+        var cut = "inset(0px 0px " + Math.max(0, box.bottom - tb.bottom) + "px 0px)", all = "inset(0px 0px 0px 0px)";
+        ms = out ? 120 : 180;
+        a = el.animate([{ clipPath: out ? all : cut }, { clipPath: out ? cut : all }], {
+          duration: ms, easing: out ? "cubic-bezier(0.4, 0, 1, 1)" : "cubic-bezier(0.16, 1, 0.3, 1)", fill: out ? "forwards" : "none"
+        });
+      }
+      r.a = a;
+      // A background tab can pause the animation; never leave a window half-hidden.
+      var end = function () { if (r.over) return; r.over = true; clearTimeout(r.timer); done(!r.dead); };
+      a.onfinish = end; a.oncancel = end;
+      r.timer = setTimeout(end, ms + 120);
+    });
+  };
+  // Show a window only once its zoom lands, then unroll it.
   var arrive = function (el, from, ms) {
+    halt(el);
+    var r = { dead: false };
+    runs.set(el, r);
     el.style.visibility = "hidden";
-    return zoom(from, rectOf(bar(el)), ms).then(function () { el.style.visibility = ""; });
+    return zoom(from, rectOf(bar(el)), ms, false, r).then(function () {
+      if (r.dead) return;
+      el.style.visibility = "";
+      return roll(el, false, r).then(function () { settle(el, r); });
+    });
   };
 
   // ---- the stack: which window is in front. A docked (maximised) browser is the backdrop and
   // stays under the floating windows; once restored down it stacks with them.
   var byId = function (id) { return id === "browser" ? browser : document.getElementById(id); };
   var floating = function () { return !!browser && browser.classList.contains("floating"); };
-  var shown = function (id) { var el = byId(id); return !!el && !el.hidden && !el.classList.contains("min"); };
+  var shown = function (id) { var el = byId(id); return !!el && !el.hidden && !el.classList.contains("min") && !el.dataset.leaving; };
   var open = function () { return saved.stack.filter(function (id) { return id !== "browser"; }).map(byId).filter(Boolean); };
   var activeId = null;
   var restack = function () {
@@ -70,7 +128,8 @@
     });
     var live = saved.stack.filter(shown);
     activeId = live.length ? live[live.length - 1] : (browser ? "browser" : null);
-    $$(".win.float, #browser").forEach(function (el) { el.classList.toggle("inactive", el.id !== activeId); });
+    // (A window rolling up is left alone: a class change would wake the games' observers.)
+    $$(".win.float, #browser").forEach(function (el) { if (!el.dataset.leaving) el.classList.toggle("inactive", el.id !== activeId); });
     $$(".task", tasks).forEach(function (t) {
       var on = t === pageTask ? activeId === "browser" : t.dataset.for === activeId;
       t.classList.toggle("on", on);
@@ -82,7 +141,10 @@
     saved.stack.push(id);
     restack(); save();
   };
-  window.cookbookWindows = { active: function () { return activeId; } };
+  window.cookbookWindows = {
+    active: function () { return activeId; },
+    open: function (id) { var el = byId(id); if (el) show(el, null); }
+  };
 
   // ---- geometry
   var clampGeo = function (g) {
@@ -125,7 +187,7 @@
     t.appendChild(s);
     t.title = s.textContent;
     t.addEventListener("click", function () {
-      if (el.classList.contains("min")) restore(el);
+      if (el.classList.contains("min") || el.dataset.leaving === "min") restore(el);
       else if (activeId === el.id) minimise(el);
       else front(el.id);
     });
@@ -135,7 +197,14 @@
 
   // ---- open, close, minimise, maximise
   var show = function (el, from, quiet) {
-    var first = el.hidden;
+    // Reopened while it was still rolling up: cancel that and carry on from there.
+    var leave = el.dataset.leaving;
+    if (leave && !quiet) {
+      if (leave === "min") { restore(el); return; }
+      halt(el);
+      el.classList.remove("min", "max");
+    }
+    var first = el.hidden || leave === "close";
     if (first) {
       el.hidden = false;
       // Work out a place only on a screen big enough for floating windows.
@@ -152,29 +221,66 @@
     front(el.id);
     if (first) arrive(el, from);
   };
+  var onScreen = function (r) { return !!r && r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight; };
+  // State changes at once (games pause); only the hiding waits for the body to roll up.
   var close = function (el) {
-    el.hidden = true;
-    el.classList.remove("min", "max");
-    var t = $('.task[data-for="' + el.id + '"]', tasks);
+    if (el.dataset.leaving === "close") return;
+    var unseen = el.style.visibility === "hidden";  // still zooming in: nothing to roll up
+    halt(el);
+    var id = el.id, recipe = el.classList.contains("recipe-win");
+    var idle = unseen || el.hidden || el.classList.contains("min"), from = rectOf(bar(el));
+    el.dataset.leaving = "close";
+    var t = $('.task[data-for="' + id + '"]', tasks);
     if (t) t.remove();
-    saved.stack = saved.stack.filter(function (x) { return x !== el.id; });
-    var keep = saved.w[el.id] || {};
-    delete saved.w[el.id];
-    if (!el.classList.contains("recipe-win")) saved.w[el.id] = { x: keep.x, y: keep.y, w: keep.w, h: keep.h, closed: true };
+    saved.stack = saved.stack.filter(function (x) { return x !== id; });
+    var keep = saved.w[id] || {};
+    delete saved.w[id];
+    if (!recipe) saved.w[id] = { x: keep.x, y: keep.y, w: keep.w, h: keep.h, closed: true };
     el.dispatchEvent(new CustomEvent("win:close"));
-    if (el.classList.contains("recipe-win")) el.remove();
-    if (location.hash === "#" + el.id) history.replaceState(null, "", location.pathname + location.search);
+    if (location.hash === "#" + id) history.replaceState(null, "", location.pathname + location.search);
     restack(); save();
+    // A recipe reopened mid-roll gets a fresh window, not this dying one.
+    if (recipe) el.id = id + "-closing";
+    var r = { dead: false };
+    var gone = function () {
+      settle(el, r);
+      delete el.dataset.leaving;
+      el.classList.remove("min", "max");
+      if (recipe) el.remove(); else el.hidden = true;
+    };
+    if (idle) { gone(); return; }
+    runs.set(el, r);
+    roll(el, true, r).then(function (ok) {
+      if (!ok) return;
+      gone();
+      // Back to its icon if one is on screen, else the bar shrinks away where it was.
+      var icon = recipe ? null : srcRect($('.desk-icon[data-open="' + id + '"]'));
+      if (onScreen(icon)) zoom(from, icon, 160);
+      else if (from && from.width) zoom(from, { left: from.left + from.width * 0.375, top: from.top, width: from.width / 4, height: from.height }, 160, true);
+    });
   };
   var minimise = function (el) {
+    if (el.dataset.leaving) return;
+    var unseen = el.style.visibility === "hidden";  // still zooming in: nothing to roll up
+    halt(el);
     var from = rectOf(bar(el)), t = $('.task[data-for="' + el.id + '"]', tasks);
-    el.classList.add("min");
+    if (unseen) el.classList.add("min"); else el.dataset.leaving = "min";
     (saved.w[el.id] = saved.w[el.id] || {}).min = true;
     el.dispatchEvent(new CustomEvent("win:hide"));
     restack(); save();
-    zoom(from, rectOf(t), 200);
+    if (unseen) return;
+    var r = { dead: false };
+    runs.set(el, r);
+    roll(el, true, r).then(function (ok) {
+      if (!ok) return;
+      settle(el, r);
+      delete el.dataset.leaving;
+      el.classList.add("min");
+      zoom(from, rectOf(t), 200);
+    });
   };
   var restore = function (el) {
+    halt(el);
     el.classList.remove("min");
     if (saved.w[el.id]) saved.w[el.id].min = false;
     front(el.id);
@@ -337,7 +443,7 @@
   addEventListener("blur", function () {
     setTimeout(function () {
       var f = document.activeElement;
-      if (f && f.tagName === "IFRAME") { var w = f.closest(".float"); if (w) front(w.id); }
+      if (f && f.tagName === "IFRAME") { var w = f.closest(".float"); if (w && !w.dataset.leaving) front(w.id); }
     });
   });
 

@@ -5,6 +5,7 @@ other letters map to colours in PALETTE. "K" is the outline: it becomes currentC
 the small window-button glyphs (names starting "g-") so they follow the theme.
 """
 
+import hashlib
 from markupsafe import Markup, escape
 
 PALETTE = {
@@ -16,6 +17,44 @@ PALETTE = {
 
 ICONS = {
     # The Start button: a red cookbook with a fork on the cover.
+    # Kitchen timer: a red-belled alarm clock.
+    "timer": [
+        ".RR..........RR.",
+        "RRRR..KKKK..RRRR",
+        "RRRKKKWWWWKKKRRR",
+        ".RKWWWWWWWWWWKR.",
+        "..KWWWWKWWWWWK..",
+        ".KWWWWWKWWWWWWK.",
+        ".KWWWWWKWWWWWWK.",
+        ".KWWWWWKKKKWWWK.",
+        ".KWWWWWWWWWWWWK.",
+        ".KWWWWWWWWWWWWK.",
+        "..KWWWWWWWWWWK..",
+        "...KWWWWWWWWK...",
+        "....KKKKKKKK....",
+        "...KK......KK...",
+        "................",
+        "................",
+    ],
+    # °C / °F switch: a thermometer.
+    "thermo": [
+        ".......KK.......",
+        "......KWWK......",
+        "......KWWK.K....",
+        "......KWWK......",
+        "......KWWK.KK...",
+        "......KRRK......",
+        "......KRRK.K....",
+        "......KRRK......",
+        "......KRRK.KK...",
+        "......KRRK......",
+        ".....KRRRRK.....",
+        "....KRRRRRRK....",
+        "....KRRWRRRK....",
+        "....KRRRRRRK....",
+        ".....KRRRRK.....",
+        "......KKKK......",
+    ],
     "cookbook": [
         "................",
         ".KKKKKKKKKKKK...",
@@ -651,14 +690,37 @@ def _svg(name: str) -> str:
 _CACHE: dict = {}
 
 
+_SPRITE: dict = {}
+
+
+def sprite() -> tuple[str, str]:
+    """Every icon as a <symbol>, in one SVG file the browser downloads once and keeps; and its version."""
+    if not _SPRITE:
+        symbols = "".join(str(symbol(n)) for n in ICONS)
+        doc = f'<svg xmlns="http://www.w3.org/2000/svg">{symbols}</svg>'
+        _SPRITE["doc"], _SPRITE["v"] = doc, hashlib.sha256(doc.encode()).hexdigest()[:10]
+    return _SPRITE["doc"], _SPRITE["v"]
+
+
 def icon(name: str, size: int = 16, label: str | None = None, cls: str = "") -> Markup:
-    """An icon as inline SVG, `size` px wide. Decorative unless a label is given."""
+    """An icon, `size` px wide, drawn from the shared sprite (/icons.svg). Decorative unless a label is given.
+
+    Pages used to carry every icon's pixels inline, which made each one about 300 KB; pointing at the
+    cached sprite keeps them small, so moving between pages is quick."""
     if name not in _CACHE:
         _CACHE[name] = _svg(name)
-    w, h, body = _CACHE[name]
+    w, h, _ = _CACHE[name]
     height = round(size * h / w)
     a11y = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true" focusable="false"'
     return Markup(
         f'<svg class="px {escape(cls)}" width="{size}" height="{height}" viewBox="0 0 {w} {h}" '
-        f'shape-rendering="crispEdges" {a11y}>{body}</svg>'
+        f'shape-rendering="crispEdges" {a11y}><use href="/icons.svg?v={sprite()[1]}#i-{escape(name)}"/></svg>'
     )
+
+
+def symbol(name: str) -> Markup:
+    """An icon as a <symbol id="i-NAME">, for pages that repeat it many times via <use href="#i-NAME">."""
+    if name not in _CACHE:
+        _CACHE[name] = _svg(name)
+    w, h, body = _CACHE[name]
+    return Markup(f'<symbol id="i-{escape(name)}" viewBox="0 0 {w} {h}" shape-rendering="crispEdges">{body}</symbol>')

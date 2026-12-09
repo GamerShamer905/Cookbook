@@ -13,7 +13,7 @@ services:
       API_TOKEN: ${API_TOKEN:-}               # turns on the import API
       SECRET_KEY: ${SECRET_KEY:-}             # signs logins; keep it the same between updates
       SITE_PASSWORD: ${SITE_PASSWORD:-}       # empty = public site
-      SITE_TITLE: ${SITE_TITLE:-The Cookbook}
+      SITE_TITLE: ${SITE_TITLE:-Foodscape}
       SITE_TAGLINE: ${SITE_TAGLINE:-A kitchen notebook}
       # COOKIE_SECURE (auto) and TRUST_PROXY (1) have defaults that suit a tunnel or proxy;
       # add them here only to override.

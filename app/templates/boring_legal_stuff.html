@@ -3,10 +3,10 @@
 {% block title %}Terms & credits · {{ site_title }}{% endblock %}
 {% block body_class %}page-terms{% endblock %}
 {% block task_icon %}{{ icon("doc", 16) }}{% endblock %}
-{% block task %}terms.html{% endblock %}
+{% block task %}boring_legal_stuff.html{% endblock %}
 {% block content %}
 {% set status %}<span>Last updated 8 December 2026</span>{% endset %}
-{% call browser("terms.html - " ~ site_title, "doc", status=status) %}
+{% call browser("boring_legal_stuff.html - " ~ site_title, "doc", status=status) %}
 <article class="page doc">
   <h1 class="doc-title">Terms &amp; credits</h1>
   <p class="muted">Last updated 8 December 2026.</p>
@@ -68,9 +68,13 @@
 
   <h2>9. Privacy</h2>
   <p>The Site has no advertising, analytics or tracking. It sets one cookie, and only when needed: to keep the
-    chef signed in, or to remember the access code while the Site is locked. Light or dark mode follows your
+    chef signed in, to remember the access code while the Site is locked, or to protect the comment form from
+    forged posts. Light or dark mode follows your
     device; if you change it, the choice stays in your browser until you close the tab. The ingredients and steps
-    you tick off, and the servings you pick, are also kept only in your own browser.</p>
+    you tick off, the servings you pick, your °C or °F choice, your kitchen timers and the name you comment under
+    are also kept only in your own browser.</p>
+  <p>Comments are public. Anyone can read what you post and the name you post it under, so don't put anything
+    private in either. The Operator may remove any comment, for any reason, and may switch comments off.</p>
   <p>Like any web server, the Site and Cloudflare may record technical information about requests, such as IP
     address, time and page requested, for security and to keep the Site running. That information is not sold,
     not shared for marketing and not used to identify visitors.</p>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cookbook · Tonight</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --bg: #0e0e12; --bg2: #18181f; --ink: #f3f1ec; --soft: #b3b0aa; --focus: #ffcf4a;
+    --Breakfast: #d98a1c; --Mains: #c2412d; --Sides: #3b8a4e; --Desserts: #b03a74; --Baking: #8c5a2e; --Drinks: #2b72b8;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); color: var(--ink); color-scheme: dark; scrollbar-color: #3a3a44 var(--bg); }
+  body { margin: 0; font: 400 17px/1.5 "Bricolage Grotesque", sans-serif; }
+  ::selection { background: var(--focus); color: var(--bg); }
+  a { color: inherit; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+  .nav { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 18px 28px; flex-wrap: wrap; padding: 14px clamp(16px, 4vw, 48px); background: linear-gradient(var(--bg) 60%, transparent); }
+  .nav a.brand { font: 800 26px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.03em; text-decoration: none; }
+  .nav a.brand span { color: var(--focus); }
+  .nav .links { display: flex; gap: 18px; font-size: 16px; color: var(--soft); }
+  .nav .links button { padding: 0; border: 0; background: none; cursor: pointer; color: var(--soft); }
+  .nav .links button[aria-pressed=true] { color: var(--ink); font-weight: 700; }
+  .nav input { margin-left: auto; width: min(300px, 100%); padding: 9px 14px; border: 1px solid #ffffff33; border-radius: 6px; background: #ffffff10; }
+  .nav input::placeholder { color: var(--soft); }
+
+  .hero { position: relative; display: grid; align-content: end; min-height: 52vh; padding: 40px clamp(16px, 4vw, 48px); background: var(--c); overflow: hidden; }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #0e0e12f0 0%, #0e0e12b0 45%, transparent 75%), linear-gradient(0deg, var(--bg), transparent 40%); }
+  .hero .big { position: absolute; right: -2vw; bottom: -8vw; font: 800 46vw/0.8 "Bricolage Grotesque", sans-serif; letter-spacing: -0.06em; color: #ffffff22; }
+  .hero > div { position: relative; z-index: 1; max-width: 640px; }
+  .hero small { font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--focus); font-weight: 700; }
+  .hero h1 { margin: 8px 0 10px; font: 800 clamp(44px, 6.6vw, 88px)/0.92 "Bricolage Grotesque", sans-serif; letter-spacing: -0.04em; text-wrap: balance; }
+  .hero p { margin: 0 0 20px; font-size: 19px; color: #e4e1da; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 20px; font-size: 15px; color: #e4e1da; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border: 0; border-radius: 6px; background: var(--ink); color: var(--bg); font-weight: 700; text-decoration: none; cursor: pointer; }
+  .btn.sec { background: #ffffff26; color: var(--ink); }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* rows of title cards; the one in focus grows and the rest of the row steps back */
+  .row { margin: 26px 0 8px; }
+  .row h2 { margin: 0 0 10px; padding: 0 clamp(16px, 4vw, 48px); font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+  .rail { display: flex; gap: 12px; padding: 14px clamp(16px, 4vw, 48px) 26px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 clamp(16px, 4vw, 48px); scrollbar-width: none; }
+  .rail:has(.tile:hover, .tile:focus-visible) .tile:not(:hover):not(:focus-visible) { opacity: 0.45; }
+  .tile { position: relative; flex: none; width: 240px; aspect-ratio: 16 / 10; border-radius: 8px; background: var(--c); overflow: hidden; scroll-snap-align: start; text-decoration: none; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s; }
+  .tile:hover, .tile:focus-visible { transform: scale(1.1); z-index: 2; box-shadow: 0 18px 30px -10px #000; outline-offset: 2px; }
+  .tile .glyph { position: absolute; right: -8px; bottom: -34px; font: 800 150px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.06em; color: #ffffff26; }
+  .tile .name { position: absolute; left: 14px; right: 14px; bottom: 12px; font: 800 22px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
+  .tile .more { position: absolute; left: 14px; right: 14px; top: 12px; display: flex; gap: 8px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity 0.2s; }
+  .tile .more b { padding: 2px 8px; border-radius: 4px; background: #0e0e12cc; }
+  .tile:hover .more, .tile:focus-visible .more { opacity: 1; }
+  .empty { padding: 30px clamp(16px, 4vw, 48px); color: var(--soft); }
+
+  /* the recipe sheet */
+  .sheet { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); gap: 40px; padding: 30px clamp(16px, 4vw, 48px) 60px; }
+  .sheet h2 { margin: 0 0 12px; font-size: 22px; letter-spacing: -0.01em; }
+  .scale { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--soft); }
+  .scale button { width: 36px; height: 36px; border: 0; border-radius: 50%; background: #ffffff1c; font-size: 20px; line-height: 1; cursor: pointer; }
+  .scale button:hover { background: #ffffff33; }
+  .scale output { min-width: 2ch; text-align: center; font-size: 24px; font-weight: 800; color: var(--ink); }
+  .ings { list-style: none; margin: 0; padding: 0; background: var(--bg2); border-radius: 10px; padding: 6px 16px; }
+  .ings .sub { padding: 12px 0 4px; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--focus); font-weight: 700; }
+  .ings label { display: grid; grid-template-columns: 22px 84px 1fr; gap: 10px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #ffffff14; cursor: pointer; }
+  .ings li:last-child label { border-bottom: 0; }
+  .ings input { width: 18px; height: 18px; margin: 0; accent-color: var(--focus); transform: translateY(3px); }
+  .ings .q { font-weight: 800; }
+  .ings .q.scaled { color: var(--focus); }
+  .ings input:checked ~ span { color: #77746e; text-decoration: line-through; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .step { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; width: 100%; padding: 14px; border: 0; border-radius: 10px; background: var(--bg2); text-align: left; cursor: pointer; transition: background-color 0.2s; }
+  .step:hover { background: #24242d; }
+  .step .n { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #ffffff14; font-size: 22px; font-weight: 800; }
+  .step small { display: block; margin-top: 2px; color: var(--soft); font-size: 14px; }
+  .step.done { background: transparent; box-shadow: inset 0 0 0 1px #ffffff1f; }
+  .step.done .t { color: #77746e; text-decoration: line-through; }
+  .step.done .n { background: var(--focus); color: var(--bg); }
+  .tip { margin-top: 16px; padding: 14px 16px; border-radius: 10px; border: 1px solid #ffcf4a55; color: #f6e7b8; }
+  footer { padding: 10px clamp(16px, 4vw, 48px) 36px; font-size: 14px; color: var(--soft); }
+
+  @media (max-width: 860px) {
+    .sheet { grid-template-columns: 1fr; }
+    .tile { width: 200px; }
+    .nav .links { order: 3; width: 100%; overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tile, .tile .more, .step { transition: none; } .tile:hover, .tile:focus-visible { transform: none; } }
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="#">The Cookbook<span>.</span></a>
+  <div class="links" id="links"></div>
+  <input id="q" type="search" placeholder="Search titles and ingredients" aria-label="Search titles and ingredients">
+</nav>
+<main id="app"></main>
+<footer>Sample recipes for a design mockup. The tiles are typographic stand-ins for food photos.</footer>
+<script src="shared/data.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/switch.js"></script>
+<script>
+(function () {
+  var app = document.getElementById("app"), links = document.getElementById("links"), q = "", course = "", e = K.esc;
+  var PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
+  function tile(r) {
+    return '<a class="tile" href="#r-' + r.slug + '" style="--c:var(--' + r.course + ')"><span class="glyph" aria-hidden="true">' + e(r.title.charAt(0)) + '</span><span class="more"><b>' + K.time(K.total(r)) + "</b><b>" + r.difficulty + '</b></span><span class="name">' + e(r.title) + "</span></a>";
+  }
+  function row(title, rs) { return rs.length ? '<section class="row"><h2>' + title + '</h2><div class="rail">' + rs.map(tile).join("") + "</div></section>" : ""; }
+  function nav() {
+    var c = K.counts();
+    links.innerHTML = ['<button type="button" aria-pressed="' + !course + '" data-c="">Home</button>'].concat(K.courses.filter(function (k) { return c[k]; }).map(function (k) {
+      return '<button type="button" aria-pressed="' + (course === k) + '" data-c="' + k + '">' + k + "</button>";
+    })).join("");
+    links.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { course = b.dataset.c; if (location.hash) location.hash = ""; else list(); }; });
+  }
+  function list() {
+    nav();
+    var feat = K.recipes[K.recipes.length - 2], rs = K.find(q, course);
+    var html = q || course ? "" : '<section class="hero" style="--c:var(--' + feat.course + ')"><span class="big" aria-hidden="true">' + e(feat.title.charAt(0)) + '</span><div><small>Cook this tonight</small><h1>' + e(feat.title) + "</h1><p>" + e(feat.intro) + '</p><div class="meta"><span>' + feat.course + "</span><span>" + K.time(K.total(feat)) + "</span><span>Serves " + feat.serves + '</span></div><a class="btn" href="#r-' + feat.slug + '">' + PLAY + 'Start cooking</a> <a class="btn sec" href="#r-' + K.surprise(feat.slug).slug + '">Surprise me</a></div></section>';
+    if (q || course) html += row(q ? 'Results for "' + e(q) + '"' : course, rs) || '<p class="empty">Nothing matches that. Try another ingredient.</p>';
+    else html += row("Ready in half an hour", K.recipes.filter(function (r) { return K.total(r) <= 35; })) + row("Something sweet", K.recipes.filter(function (r) { return r.course === "Baking" || r.course === "Desserts"; })) + row("Proper dinners", K.recipes.filter(function (r) { return r.course === "Mains" || r.course === "Sides"; })) + row("Newest first", K.recipes.slice().reverse());
+    app.innerHTML = html;
+  }
+  function recipe(r) {
+    nav();
+    var j = -1;
+    app.innerHTML = '<section class="hero" style="--c:var(--' + r.course + ')"><span class="big" aria-hidden="true">' + e(r.title.charAt(0)) + '</span><div><small>' + r.course + " · " + e(r.cuisine) + "</small><h1>" + e(r.title) + "</h1><p>" + e(r.intro) + '</p><div class="meta"><span>Prep ' + K.time(r.prep) + "</span><span>Cook " + K.time(r.cook) + "</span><span>" + r.difficulty + '</span></div><a class="btn" href="#method" id="go">' + PLAY + 'Start cooking</a> <a class="btn sec" href="#">Back to browsing</a></div></section>' +
+      '<div class="sheet"><section><h2>Ingredients</h2><div class="scale">Serves <button type="button" data-less aria-label="Fewer servings">−</button><output data-serves aria-live="polite"></output><button type="button" data-more aria-label="More servings">+</button></div><ul class="ings">' + K.items(r).map(function (it) {
+        j++;
+        if (it.h) return '<li class="sub">' + e(it.h) + "</li>";
+        return '<li><label><input type="checkbox" data-tick="' + it.i + '"><span class="q" data-q="' + j + '"></span><span>' + e(it.ing[2]) + "</span></label></li>";
+      }).join("") + '</ul><p class="tip">' + e(r.tip) + '</p></section><section id="method"><h2>Method</h2><ol class="steps">' + r.steps.map(function (s, i) {
+        return '<li><button type="button" class="step" data-step="' + i + '"><span class="n">' + (i + 1) + '</span><span class="t">' + e(s.t) + "<small>" + K.time(s.m) + "</small></span></button></li>";
+      }).join("") + '</ol><p><button class="btn sec" type="button" data-reset>Clear ticks</button></p></section></div>';
+    document.getElementById("go").onclick = function (ev) { ev.preventDefault(); document.getElementById("method").scrollIntoView({ behavior: K.reduced ? "auto" : "smooth" }); };
+    K.wire(app, r);
+  }
+  document.getElementById("q").addEventListener("input", function (ev) { q = ev.target.value; if (location.hash) location.hash = ""; else list(); });
+  K.route(function (r) { r ? recipe(r) : list(); window.scrollTo(0, 0); });
+})();
+</script>
+</body>
+</html>

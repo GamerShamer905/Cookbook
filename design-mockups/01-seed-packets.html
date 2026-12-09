@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Cookbook · Seed packets</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    --kraft: #dccba4; --kraft-dark: #c9b68b; --paper: #f8f1df; --ink: #1d2a22; --soft: #4a5a4e;
+    --green: #1f5a3d; --red: #b83a24; --mustard: #d49a2a; --line: #1d2a2233;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--kraft); color: var(--ink); scrollbar-color: var(--green) var(--kraft-dark); }
+  body { margin: 0; font: 400 17px/1.55 "Libre Franklin", sans-serif; }
+  ::selection { background: var(--mustard); color: var(--ink); }
+  a { color: var(--green); text-underline-offset: 3px; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+  .top { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; padding: 18px clamp(16px, 4vw, 48px); background: var(--green); color: var(--paper); }
+  .brand { display: flex; flex-direction: column; text-decoration: none; color: inherit; }
+  .brand b { font: 400 30px/1 "Alfa Slab One", serif; letter-spacing: 0.01em; }
+  .brand span { font-size: 14px; opacity: 0.85; }
+  .search { flex: 1 1 260px; display: flex; max-width: 420px; margin-left: auto; }
+  .search input { flex: 1; min-width: 0; padding: 10px 14px; border: 2px solid var(--paper); border-right: 0; background: var(--paper); color: var(--ink); border-radius: 0; }
+  .search input::placeholder { color: var(--soft); }
+  .search button, .btn { padding: 10px 16px; border: 2px solid var(--paper); background: var(--mustard); color: var(--ink); font-weight: 700; cursor: pointer; }
+  .btn { border-color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+  .btn.ghost { background: transparent; }
+  .btn:hover { background: var(--paper); }
+
+  main { padding: 24px clamp(16px, 4vw, 48px) 64px; max-width: 1320px; margin: 0 auto; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
+  .filters [role=radio] { padding: 7px 14px; border: 2px solid var(--ink); background: transparent; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .filters [aria-checked=true] { background: var(--ink); color: var(--paper); }
+  .filters .count { margin-left: auto; font-size: 15px; color: #4a3a17; }
+
+  .rack { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px; }
+  .packet { position: relative; display: flex; flex-direction: column; min-height: 280px; padding: 0; background: var(--paper); color: var(--ink); text-decoration: none; box-shadow: 0 2px 0 var(--kraft-dark), 0 10px 22px -12px #3b2d0f88; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  .packet::before { content: ""; height: 14px; background: repeating-linear-gradient(90deg, var(--paper) 0 6px, var(--kraft) 6px 8px); border-bottom: 1px dashed var(--line); }
+  .packet:hover, .packet:focus-visible { transform: translateY(-6px) rotate(-0.6deg); }
+  .packet .band { padding: 6px 14px; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper); }
+  .packet h2 { margin: 14px 14px 4px; font: 400 27px/1.05 "Alfa Slab One", serif; color: var(--green); text-wrap: balance; }
+  .packet .cu { margin: 0 14px; font-size: 14px; color: var(--soft); font-style: italic; }
+  .packet .facts { margin: auto 14px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 14px; }
+  .packet .facts b { display: block; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); font-weight: 700; }
+  .packet .strip { margin: 0 14px 14px; }
+  .b-Breakfast { background: var(--mustard); color: var(--ink) !important; } .b-Mains { background: var(--red); } .b-Sides { background: var(--green); }
+  .b-Desserts { background: #7b3b5a; } .b-Baking { background: #8a5a1c; } .b-Drinks { background: #2f6273; }
+  .empty { padding: 40px; background: var(--paper); text-align: center; }
+
+  /* the sowing strip: one cell per 5 minutes, green for hands-on, red when it's on the heat */
+  .strip { display: flex; gap: 2px; height: 14px; }
+  .strip i { flex: var(--w) 1 0; background: var(--green); }
+  .strip i.wait { background: var(--red); }
+  .strip i.cool { background: var(--kraft-dark); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--soft); margin-top: 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; background: var(--green); }
+  .legend .w { background: var(--red); } .legend .c { background: var(--kraft-dark); }
+
+  /* recipe: front and back of the packet */
+  .back-link { display: inline-block; margin-bottom: 16px; font-weight: 600; }
+  .sheet { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
+  .front, .reverse { background: var(--paper); box-shadow: 0 10px 22px -12px #3b2d0f88; }
+  .front { position: sticky; top: 16px; }
+  .front .band { padding: 8px 20px; font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--paper); }
+  .front .in { padding: 22px 22px 24px; }
+  .front h1 { margin: 0 0 6px; font: 400 clamp(36px, 4.4vw, 52px)/1 "Alfa Slab One", serif; color: var(--green); text-wrap: balance; }
+  .front .intro { margin: 12px 0 18px; font-size: 18px; }
+  .front dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 18px; padding: 12px 0; border-block: 2px solid var(--ink); }
+  .front dt { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); }
+  .front dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chart h2 { margin: 0 0 8px; font-size: 14px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+  .chart .strip { height: 26px; }
+  .chart .strip i { position: relative; }
+  .chart .strip i.done { opacity: 0.28; }
+  .chart .strip i.now { outline: 3px solid var(--ink); outline-offset: 1px; }
+  .scaler { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+  .scaler button { width: 40px; height: 40px; border: 2px solid var(--ink); background: var(--paper); font-size: 22px; line-height: 1; cursor: pointer; }
+  .scaler button:hover { background: var(--mustard); }
+  .scaler output { min-width: 3ch; font: 400 28px/1 "Alfa Slab One", serif; text-align: center; }
+  .reverse { padding: 24px clamp(18px, 3vw, 34px) 28px; }
+  .reverse h2 { margin: 0 0 12px; font: 400 24px/1.1 "Alfa Slab One", serif; color: var(--red); }
+  .reverse h3 { margin: 16px 0 6px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+  .ings { list-style: none; margin: 0 0 26px; padding: 0; columns: 2 220px; column-gap: 28px; }
+  .ings li { break-inside: avoid; }
+  .ings label { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px dotted var(--line); cursor: pointer; }
+  .ings input { width: 18px; height: 18px; accent-color: var(--green); flex: none; transform: translateY(3px); }
+  .ings input:checked + span { color: var(--soft); text-decoration: line-through; }
+  .ings .q { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ings .q.scaled { color: var(--red); }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .step { display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: start; width: 100%; padding: 12px; border: 2px solid transparent; background: #fff8; text-align: left; cursor: pointer; }
+  .step:hover { border-color: var(--ink); }
+  .step .n { display: grid; place-items: center; width: 34px; height: 34px; background: var(--green); color: var(--paper); font: 400 18px/1 "Alfa Slab One", serif; }
+  .step .n.wait { background: var(--red); }
+  .step .m { font-size: 14px; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .step.done { background: transparent; }
+  .step.done .t { color: var(--soft); text-decoration: line-through; }
+  .step.done .n { background: var(--kraft-dark); color: var(--ink); }
+  .tip { margin-top: 22px; padding: 14px 16px; border: 2px dashed var(--green); }
+  .tip b { color: var(--green); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  footer { padding: 18px clamp(16px, 4vw, 48px) 32px; font-size: 14px; color: #4a3a17; }
+
+  @media (max-width: 860px) {
+    .sheet { grid-template-columns: 1fr; }
+    .front { position: static; }
+  }
+  @media (prefers-reduced-motion: reduce) { .packet { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#"><b>The Cookbook</b><span>Recipes I love, and want to share with you.</span></a>
+  <form class="search" role="search" id="search">
+    <label class="sr" for="q" hidden>Search recipes</label>
+    <input id="q" type="search" placeholder="Search by name or ingredient" aria-label="Search recipes">
+    <button type="submit">Find</button>
+  </form>
+</header>
+<main id="app"></main>
+<footer>Sample recipes for a design mockup. Each packet's strip is its timing: one block per five minutes, green when your hands are busy, red while it's on the heat.</footer>
+<script src="shared/data.js"></script>
+<script src="shared/kit.js"></script>
+<script src="shared/switch.js"></script>
+<script>
+(function () {
+  var app = document.getElementById("app"), q = "", course = "";
+  var e = K.esc;
+  function strip(r, big) {
+    return '<div class="strip" aria-hidden="true">' + r.steps.map(function (s, i) {
+      return '<i class="' + (s.a ? "" : s.heat ? "wait" : "cool") + '" style="--w:' + Math.max(1, Math.round(s.m / 5)) + '"' + (big ? ' data-cell="' + i + '"' : "") + "></i>";
+    }).join("") + "</div>";
+  }
+  function list() {
+    var rs = K.find(q, course), counts = K.counts();
+    app.innerHTML =
+      '<div class="filters" role="radiogroup" aria-label="Course">' +
+      ['<button role="radio" aria-checked="' + !course + '" data-c="">All</button>'].concat(K.courses.filter(function (c) { return counts[c]; }).map(function (c) {
+        return '<button role="radio" aria-checked="' + (course === c) + '" data-c="' + c + '">' + c + "</button>";
+      })).join("") +
+      '<span class="count">' + rs.length + " of " + K.recipes.length + ' packets</span><a class="btn ghost" href="#r-' + K.surprise().slug + '">Surprise me</a></div>' +
+      (rs.length ? '<div class="rack">' + rs.map(function (r) {
+        return '<a class="packet" href="#r-' + r.slug + '"><span class="band b-' + r.course + '">' + r.course + '</span><h2>' + e(r.title) + '</h2><p class="cu">' + e(r.cuisine) + "</p>" +
+          '<dl class="facts"><div><b>Ready in</b>' + K.time(K.total(r)) + "</div><div><b>Serves</b>" + r.serves + " " + r.unit + "</div></dl>" + strip(r) + "</a>";
+      }).join("") + "</div>" : '<p class="empty">Nothing on the rack matches that. Try another ingredient.</p>');
+    app.querySelectorAll("[data-c]").forEach(function (b) { b.onclick = function () { course = b.dataset.c; list(); }; });
+  }
+  function recipe(r) {
+    var items = K.items(r), j = -1, n = 0;
+    app.innerHTML =
+      '<a class="back-link" href="#">← All packets</a><article class="sheet">' +
+      '<section class="front"><div class="band b-' + r.course + '">' + r.course + " · No. " + String(r.no).padStart(3, "0") + '</div><div class="in">' +
+      "<h1>" + e(r.title) + '</h1><p class="intro">' + e(r.intro) + "</p>" +
+      "<dl><div><dt>Prep</dt><dd>" + K.time(r.prep) + "</dd></div><div><dt>Cook</dt><dd>" + K.time(r.cook) + "</dd></div><div><dt>Level</dt><dd>" + r.difficulty + "</dd></div></dl>" +
+      '<div class="chart"><h2>When it needs you</h2>' + strip(r, true) + '<div class="legend"><span><i></i>Hands on</span><span><i class="w"></i>On the heat</span><span><i class="c"></i>Resting</span></div></div>' +
+      '<div class="scaler"><button type="button" data-less aria-label="Fewer servings">−</button><output data-serves aria-live="polite"></output><button type="button" data-more aria-label="More servings">+</button><span>' + r.unit + "</span></div>" +
+      '<div class="row"><a class="btn" href="#r-' + K.surprise(r.slug).slug + '">Another packet</a><button class="btn ghost" type="button" data-reset>Clear ticks</button></div>' +
+      "</div></section>" +
+      '<section class="reverse"><h2>What you need</h2><ul class="ings">' +
+      items.map(function (it) {
+        j++;
+        if (it.h) return "</ul><h3>" + e(it.h) + '</h3><ul class="ings">';
+        return '<li><label><input type="checkbox" data-tick="' + it.i + '"><span><span class="q" data-q="' + j + '"></span> ' + e(it.ing[2]) + "</span></label></li>";
+      }).join("") +
+      '</ul><h2>How to grow it</h2><ol class="steps">' +
+      r.steps.map(function (s, i) {
+        return '<li><button type="button" class="step" data-step="' + i + '"><span class="n' + (s.a ? "" : " wait") + '">' + (i + 1) + '</span><span class="t">' + e(s.t) + '</span><span class="m">' + K.time(s.m) + "</span></button></li>";
+      }).join("") + "</ol>" +
+      '<p class="tip"><b>Tip.</b> ' + e(r.tip) + "</p></section></article>";
+    function paint(st) {
+      var next = -1;
+      app.querySelectorAll("[data-cell]").forEach(function (c) {
+        var i = +c.dataset.cell, done = st.steps.indexOf(i) !== -1;
+        c.classList.toggle("done", done);
+        if (!done && next === -1) next = i;
+      });
+      app.querySelectorAll("[data-cell]").forEach(function (c) { c.classList.toggle("now", +c.dataset.cell === next); });
+    }
+    var st = K.wire(app, r, { onStep: function (i, on, s) { paint(s); }, onReset: paint });
+    paint(st);
+  }
+  document.getElementById("search").addEventListener("submit", function (ev) { ev.preventDefault(); });
+  document.getElementById("q").addEventListener("input", function (ev) { q = ev.target.value; if (location.hash) location.hash = ""; else list(); });
+  K.route(function (r) { r ? recipe(r) : list(); window.scrollTo(0, 0); });
+})();
+</script>
+</body>
+</html>

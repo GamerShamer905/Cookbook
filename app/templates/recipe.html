@@ -11,6 +11,7 @@
   <span class="nb-sep" role="separator"></span>
   <button class="nb" type="button" data-action="cook" aria-pressed="false">{{ icon("pot", 24) }}<span>Cook mode</span></button>
   <button class="nb nb-wide" type="button" data-action="print">{{ icon("print", 24) }}<span>Print</span></button>
+  <button class="nb" type="button" data-action="units" aria-pressed="false" hidden>{{ icon("thermo", 24) }}<span>°F</span></button>
   <a class="nb" href="{{ url_for('exports.recipe_md', slug=r.slug) }}" download title="Save this recipe as a Markdown file">{{ icon("floppy", 24) }}<span>Save .md</span></a>
   {% if is_admin() %}<a class="nb" href="{{ url_for('admin.edit', slug=r.slug) }}">{{ icon("pencil", 24) }}<span>Edit</span></a>{% endif %}
 {% endset %}
@@ -20,6 +21,7 @@
   {% if r.source %}<span>source → {% if r.source.startswith('http') %}<a href="{{ r.source }}" rel="noopener" target="_blank">{{ r.source.split('/')[2] }}</a>{% else %}{{ r.source }}{% endif %}</span>{% endif %}
 {% endset %}
 {% call browser(r.title ~ " - " ~ site_title, "doc", tools=tools, status=status, md_url=url_for('exports.recipe_md', slug=r.slug), recipe=True) %}
+<svg class="sprites" width="0" height="0" aria-hidden="true" focusable="false">{{ icon_symbol("timer") }}</svg>
 <article class="page" data-slug="{{ r.slug }}" id="recipe-article">
   <div class="recipe-top{% if not r.cover %} no-photo{% endif %}">
     <div>
@@ -44,7 +46,7 @@
     </div>
     {% if r.cover %}
     <div class="hero-col">
-      <div class="hero-frame"><img src="{{ url_for('views.photo', name=r.cover) }}" alt="{{ r.title }}"></div>
+      <div class="hero-frame"><img src="{{ url_for('views.photo', name=r.cover) }}" alt="{{ r.title }}" fetchpriority="high" style="background: url({{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}) center / cover"></div>
     </div>
     {% endif %}
   </div>
@@ -92,6 +94,47 @@
     </div>
   </section>
   {% endif %}
+
+  <section class="extra comments" id="comments" aria-labelledby="comments-title">
+    <h2 id="comments-title">Comments{% if comments %} ({{ comments|length }}){% endif %}</h2>
+    {% with notes = get_flashed_messages(category_filter=["comment"]) %}{% if notes %}
+    <p class="cm-note" role="status">{{ icon("info", 16) }}{{ notes|join(" ") }}</p>
+    {% endif %}{% endwith %}
+    {% if comments %}
+    <ol class="cm-list">
+      {% for c in comments %}
+      <li class="cm" id="c{{ c.id }}">
+        <div class="cm-head">
+          <b class="cm-name">{{ c.name }}</b><span class="cm-when">{{ c.when }}</span>
+          {% if is_admin() %}
+          <form method="post" action="{{ url_for('admin.delete_comment', comment_id=c.id) }}" data-confirm="Delete this comment from {{ c.name }}?">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="recipe">
+            <button class="btn" type="submit">Delete</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="cm-body">{% for p in c.paras %}<p>{{ p }}</p>{% endfor %}</div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="cm-none">No comments yet.{% if comments_on %} Made it? Say how it went.{% endif %}</p>
+    {% endif %}
+    {% if comments_on %}
+    <form class="cm-form" method="post" action="{{ url_for('views.comment', slug=r.slug) }}">
+      <fieldset>
+        <legend>Leave a comment</legend>
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label class="cm-row"><span>Name:</span><input type="text" name="name" maxlength="40" autocomplete="nickname" placeholder="Anonymous" value="{{ draft.name if draft else '' }}"></label>
+        <label class="cm-row"><span>Comment:</span><textarea name="body" rows="4" maxlength="1500" required>{{ draft.body if draft else '' }}</textarea></label>
+        <label class="hp" aria-hidden="true">Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        <div class="cm-foot"><span class="hint">Comments are public, with the name you give.</span><button class="btn default" type="submit">Post</button></div>
+      </fieldset>
+    </form>
+    {% else %}
+    <p class="cm-none">Comments are switched off for now.</p>
+    {% endif %}
+  </section>
 
   {% if more %}
   <section class="extra more-sect" aria-labelledby="more-title">

@@ -189,8 +189,8 @@
     "motion": [
       {
         "name": "window-zoom",
-        "value": "240ms cubic-bezier(0.3, 0, 0.2, 1); 200ms to minimise",
-        "purpose": "A navy title bar flies between an icon or taskbar button and the window it opens, minimises or restores; off under reduced motion."
+        "value": "bar zoom 240ms cubic-bezier(0.3, 0, 0.2, 1); body rolls down 180ms cubic-bezier(0.16, 1, 0.3, 1), up 120ms cubic-bezier(0.4, 0, 1, 1); close bar 160ms, minimise bar 200ms",
+        "purpose": "A navy title bar zooms from the icon or taskbar button and the window body rolls down out of it (clip-path). Closing rolls up, then the bar flies back to its icon or shrinks away; minimising rolls up, then flies to the taskbar. Reduced motion: 120ms fade in, 90ms fade out."
       },
       {
         "name": "menu-slide",

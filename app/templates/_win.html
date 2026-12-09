@@ -31,8 +31,8 @@
   <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#sweeper" data-open="sweeper">{{ icon("chilli", 48) }}<span>chilli_<wbr>sweeper.exe</span></a></li>
   <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#snake" data-open="snake">{{ icon("noodles", 48) }}<span>noodle_<wbr>snake.exe</span></a></li>
   <li><a class="desk-icon" href="{{ url_for('views.desktop') }}#news" data-open="news">{{ icon("news", 48) }}<span>food_<wbr>news.exe</span></a></li>
-  <li><a class="desk-icon" href="{{ url_for('exports.obsidian') }}" download rel="nofollow">{{ icon("floppy", 48) }}<span>Cookbook for Obsidian<wbr>.zip</span></a></li>
-  <li><a class="desk-icon" href="{{ url_for('views.terms') }}">{{ icon("doc", 48) }}<span>terms.html</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('exports.obsidian') }}" download rel="nofollow">{{ icon("floppy", 48) }}<span>Foodscape for Obsidian<wbr>.zip</span></a></li>
+  <li><a class="desk-icon" href="{{ url_for('views.terms') }}">{{ icon("doc", 48) }}<span>boring_<wbr>legal_<wbr>stuff.html</span></a></li>
 </ul>
 {%- endmacro %}
 
@@ -56,7 +56,7 @@
       <summary><u>F</u>ile</summary>
       <div class="menu-list">
         {% if md_url %}<a href="{{ md_url }}" download>{{ icon("floppy", 16) }}<span>Save as Markdown (.md)</span></a>{% endif %}
-        <a href="{{ url_for('exports.obsidian') }}" download rel="nofollow">{{ icon("floppy", 16) }}<span>Export cookbook for Obsidian (.zip)</span></a>
+        <a href="{{ url_for('exports.obsidian') }}" download rel="nofollow">{{ icon("floppy", 16) }}<span>Export Foodscape for Obsidian (.zip)</span></a>
         {% if recipe %}<button type="button" data-action="print">{{ icon("print", 16) }}<span>Print...</span></button>{% endif %}
         <span class="menu-sep" role="separator"></span>
         {% if recipe %}<button type="button" data-newwin>{{ icon("newwin", 16) }}<span>Open in new window</span></button>{% endif %}

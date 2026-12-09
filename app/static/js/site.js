@@ -304,8 +304,11 @@
       state.steps = steps.map(function (s, j) { return s.classList.contains("done") ? j : -1; }).filter(function (j) { return j >= 0; });
       save(); markCurrent();
     };
-    step.addEventListener("click", function (e) { if (!e.target.closest("a")) toggle(); });
-    step.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    step.addEventListener("click", function (e) { if (!e.target.closest("a, button")) toggle(); });
+    step.addEventListener("keydown", function (e) {
+      if (e.target !== step) return;  // Enter on a timer or a link inside the step is theirs
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    });
   });
 
   var reset = $("[data-action=reset]");
@@ -353,6 +356,48 @@
         else current = MULTS[Math.max(0, Math.min(MULTS.length - 1, MULTS.indexOf(current) + dir))];
         state.serves = current; save();
         apply();
+      });
+    });
+  }
+
+  // ---- comments: remember the name you post under, in this browser only
+  var cmForm = $(".cm-form");
+  if (cmForm) {
+    var nameIn = $("input[name=name]", cmForm);
+    if (nameIn && !nameIn.value) nameIn.value = store.get("cookbook:name") || "";
+    cmForm.addEventListener("submit", function () { if (nameIn) store.set("cookbook:name", nameIn.value.trim()); });
+  }
+
+  // ---- temperatures: Celsius unless you've asked for Fahrenheit (remembered for every recipe)
+  var temps = $$(".temp"), unitBtns = $$("[data-action=units]");
+  if (temps.length) {
+    var unit = store.get("cookbook:units") === "F" ? "F" : "C";
+    var showUnits = function () {
+      temps.forEach(function (t) { t.textContent = (unit === "F" ? t.dataset.f + "°F" : t.dataset.c + "°C"); });
+      unitBtns.forEach(function (b) {
+        b.hidden = false;
+        b.setAttribute("aria-pressed", unit === "F" ? "true" : "false");
+        b.title = unit === "F" ? "Showing Fahrenheit. Switch back to Celsius" : "Show temperatures in Fahrenheit";
+      });
+    };
+    showUnits();
+    unitBtns.forEach(function (b) { b.addEventListener("click", function () {
+      unit = unit === "F" ? "C" : "F";
+      store.set("cookbook:units", unit);
+      showUnits();
+    }); });
+  }
+
+  // ---- timers in a recipe opened in a window of its own: the Kitchen Timer lives on the page around it
+  if (document.body.classList.contains("embedded")) {
+    $$(".timer-chip").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var host = null;
+        try { host = window.parent !== window && window.parent.cookbookTimers; } catch (e) {}
+        var step = chip.closest(".step"), n = step ? steps.indexOf(step) + 1 : 0;
+        var label = (n ? "Step " + n + ": " : "") + chip.dataset.label;
+        var title = ($("h1", article) || {}).textContent || "";
+        if (host) host.add(parseInt(chip.dataset.secs, 10), label, title.trim(), location.pathname, article.dataset.slug + ":" + n + ":" + chip.dataset.secs);
       });
     });
   }

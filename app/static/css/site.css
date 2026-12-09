@@ -402,7 +402,7 @@ button.task:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px
 .task span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task .px { width: 16px; height: 16px; }
 .news { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; overflow: hidden; box-shadow: var(--pressed); background: var(--field); }
-.news-track { display: inline-flex; white-space: nowrap; animation: crawl 80s linear infinite; padding-left: 12px; }
+.news-track { display: inline-flex; white-space: nowrap; animation: crawl 80s linear infinite; animation-delay: var(--crawl-at, 0s); padding-left: 12px; }
 .news-track:has(a:hover, a:focus-visible) { animation-play-state: paused; }
 .news-track ul { display: inline-flex; list-style: none; margin: 0; padding: 0; }
 .news-track li { padding-right: 34px; font-size: 15px; }
@@ -443,6 +443,7 @@ body.desk-home { padding-bottom: var(--taskbar-h); }
 .floats { display: contents; }
 .float { position: fixed; z-index: 20; display: flex; flex-direction: column; width: 320px; max-width: calc(100vw - 8px); max-height: calc(100dvh - var(--taskbar-h)); }
 .float[hidden], .float.min { display: none; }
+.float[data-leaving] { pointer-events: none; }
 .float > .win-body { flex: 1 1 auto; min-height: 0; overflow: auto; container-type: inline-size; }
 .float .title-bar[data-drag] { cursor: default; touch-action: none; user-select: none; }
 .float.max { left: 0 !important; top: 0 !important; width: 100% !important; height: calc(100dvh - var(--taskbar-h)) !important; max-width: none; }
@@ -557,20 +558,18 @@ body.embedded .page { padding: 20px 22px 28px; }
 }
 
 /* ---------------------------------------------------------------- page loads
-   Opening a recipe or any page in the browser: the frame stays put and the new page paints in
-   from the top in bands, the way pages drew on a slow modem. */
+   Opening a recipe or any page in the browser: the frame, the taskbar and any open windows stay
+   exactly where they are, and only the page inside the browser swaps, with a quick crossfade.
+   Pages are prefetched when you point at a link, so the swap is usually immediate. */
 @view-transition { navigation: auto; }
 .browser .viewport { view-transition-name: page; }
 .browser.floating .viewport { view-transition-name: none; }
 ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-::view-transition-group(page), ::view-transition-old(page) { animation: none; }
-::view-transition-new(page) { animation: paint-in 0.42s both; }
+::view-transition-group(page) { animation: none; }
+::view-transition-old(page) { animation: fade-out 0.12s ease-in both; }
+::view-transition-new(page) { animation: fade-in 0.16s ease-out both; }
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes paint-in {
-  0% { clip-path: inset(0 0 100% 0); animation-timing-function: steps(6, jump-start); }
-  92% { clip-path: inset(0 0 max(0px, calc(100% - 100vh)) 0); animation-timing-function: step-end; }
-  100% { clip-path: inset(0); }
-}
+@keyframes fade-out { to { opacity: 0; } }
 
 /* ---------------------------------------------------------------- cook mode */
 body.cooking .news, body.cooking .news-open, body.cooking .intro, body.cooking .hero-col, body.cooking .extra, body.cooking .tip { display: none; }
@@ -636,6 +635,7 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
 /* Phones: menus open as full-width sheets under the menu bar, so long items never run off the edge. */
 @media (max-width: 640px) {
   .menubar { position: relative; z-index: 36; }
+  .win.browser { isolation: isolate; } /* keeps that z-index inside the window, under floating ones */
   .menu { position: static; }
   .menu-list, .menu:nth-last-child(-n+2) .menu-list { left: 4px; right: 4px; min-width: 0; top: 100%; }
   .menu-list a, .menu-list button { white-space: normal; }
@@ -707,3 +707,72 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
 .dot { display: inline-block; flex: none; }
 .c-ochre { background: #e0a526; } .c-coral { background: #e0603a; } .c-olive { background: #6f9a3a; }
 .c-pink { background: #e07aa0; } .c-mauve { background: #9a6ac0; } .c-blue { background: #3a7ad0; } .c-slate { background: #7a8290; }
+
+/* ---------------------------------------------------------------- kitchen timer and temperatures */
+.sprites { position: absolute; width: 0; height: 0; overflow: hidden; }
+.timer-chip { display: inline-flex; align-items: center; gap: 5px; margin: 0 1px; padding: 1px 8px 1px 4px; border: 0; background: var(--face); color: var(--ink); box-shadow: var(--raised); font: inherit; line-height: 1.35; white-space: nowrap; vertical-align: baseline; cursor: pointer; }
+.timer-chip .px { width: 16px; height: 16px; flex: none; }
+.timer-chip:active { box-shadow: var(--pressed); }
+.timer-chip.running { box-shadow: var(--pressed); background: repeating-conic-gradient(var(--face) 0 25%, var(--hi) 0 50%) 0 0 / 2px 2px; }
+.timer-chip:focus-visible { outline: 1px dotted var(--ink); outline-offset: -4px; }
+.step.done .timer-chip { color: var(--done); }
+.step.current .timer-chip { color: var(--ink); }
+@media (pointer: coarse) { .timer-chip { padding: 6px 10px 6px 6px; margin: 2px 1px; } }
+.temp { white-space: nowrap; text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+.timers-app .win-body { padding: 10px 12px 12px; }
+.tm-list { list-style: none; margin: 0; padding: 0; }
+.tm { padding: 10px 2px 12px; }
+.tm + .tm { box-shadow: inset 0 1px var(--shade), inset 0 2px var(--hi); }
+.tm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tm-label { font: 400 15px/1.25 var(--pixel); min-width: 0; }
+.tm-left { flex: none; font: 700 30px/1 var(--pixel); font-variant-numeric: tabular-nums; }
+.tm.paused .tm-left { color: var(--muted); }
+.tm-from { margin: 3px 0 0; font: 400 15px/1.35 var(--read); color: var(--muted); }
+.tm-bar { height: 20px; margin-top: 8px; padding: 2px; background: var(--field); box-shadow: var(--sunken); }
+.tm-bar span { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--select) 0 9px, transparent 9px 11px); }
+.tm .btn-row { margin-top: 10px; }
+.tm .btn { min-width: 0; }
+.tm.done { margin: 4px -2px; padding: 10px 8px 12px; background: var(--tip); color: var(--tip-ink); box-shadow: 0 0 0 1px var(--tip-edge); }
+.tm.done .tm-from { color: var(--tip-ink); }
+.tm-empty { margin: 4px 0 0; font: 400 16px/1.5 var(--read); }
+.tm-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; box-shadow: inset 0 1px var(--shade), inset 0 2px var(--hi); font: 400 15px/1 var(--pixel); }
+.tm-add input { width: 76px; }
+@media (pointer: coarse) { .tm .btn, .tm-add .btn, .tm-add input { min-height: 40px; } }
+
+/* the servings arrows, big enough for a finger on a touch screen */
+@media (pointer: coarse) {
+  .spinner .arrows { flex-direction: row; }
+  .spinner button { width: 44px; height: auto; min-height: 40px; }
+  .spinner button .px { width: 10px; height: 6px; }
+  .spinner output { display: grid; place-items: center; }
+}
+
+/* ---------------------------------------------------------------- comments */
+.comments h2 { margin-bottom: 12px; }
+.cm-list { list-style: none; margin: 0; padding: 0; }
+.cm { padding: 12px 2px 14px; }
+.cm + .cm { box-shadow: inset 0 1px var(--shade), inset 0 2px var(--hi); }
+.cm-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.cm-name { font: 700 16px/1.2 var(--pixel); }
+.cm-when { font: 400 14px/1.2 var(--pixel); color: var(--muted); }
+.cm-head form { margin-left: auto; }
+.cm-body p { margin: 6px 0 0; font: 400 17px/1.55 var(--read); max-width: 68ch; overflow-wrap: anywhere; }
+.cm-none { font: 400 17px/1.5 var(--read); color: var(--muted); }
+.cm-note { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; background: var(--tip); color: var(--tip-ink); box-shadow: 0 0 0 1px var(--tip-edge); font: 400 16px/1.4 var(--read); }
+.cm-note .px { flex: none; }
+.cm-form fieldset { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.cm-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 10px; font: 400 15px/1 var(--pixel); }
+.cm-row > span { padding-top: 7px; }
+.cm-row input { max-width: 280px; }
+.cm-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }
+.cm-foot .hint { margin-right: auto; }
+.hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.cm-admin { margin-top: 12px; }
+@media (max-width: 560px) {
+  .cm-row { grid-template-columns: 1fr; gap: 4px; }
+  .cm-row > span { padding-top: 0; }
+  .cm-row input { max-width: none; }
+}
+@media (pointer: coarse) { .cm-form .btn, .cm-head .btn, .cm-row input { min-height: 40px; } }
+@media print { .comments { display: none; } }
