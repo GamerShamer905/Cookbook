@@ -8,7 +8,7 @@ from datetime import datetime
 from flask import (Blueprint, abort, current_app, flash, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import db, icons, media, news, security, text
+from . import db, icons, media, news, search, security, text
 
 bp = Blueprint("views", __name__)
 
@@ -28,13 +28,12 @@ def ticker() -> list[dict]:
     return news.headlines(current_app.config["NEWS_URL"]) or [{"title": "no news", "url": ""}]
 
 
-def menu_recipes() -> list[dict]:
-    """Every recipe, for the Search bar's dropdown. Empty while the site is locked to this visitor."""
+def search_url() -> str | None:
+    """The Search bar's index, versioned so the browser keeps it until a recipe changes. None while
+    the site is locked to this visitor."""
     if not security.is_unlocked():
-        return []
-    return [{"title": r["title"], "slug": r["slug"], "course": r["course"],
-             "search": " ".join([r["title"], r["course"], r["cuisine"], r["ingredients"]]).lower()}
-            for r in db.all_recipes()]
+        return None
+    return url_for("views.search_index", v=search.version())
 
 
 def decorate(r: dict) -> dict:
@@ -60,7 +59,8 @@ def links_map(recipes) -> dict:
 def site():
     return {"site_title": current_app.config["SITE_TITLE"],
             "site_tagline": current_app.config["SITE_TAGLINE"],
-            "ticker": ticker(), "menu_recipes": menu_recipes(),
+            "ticker": ticker(), "search_url": search_url(),
+            "used_courses": db.used_courses() if security.is_unlocked() else [],
             "news_page": current_app.config["NEWS_URL"] or "https://www.bbc.co.uk/news",
             "courses": db.COURSES, "course_style": COURSE_STYLE,
             "locked": bool(current_app.config["SITE_PASSWORD"]) or security.is_private()}
@@ -70,44 +70,48 @@ def site():
 def index():
     q = request.args.get("q", "").strip()[:80]
     course = request.args.get("course", "")
-    words = q.lower().split()
-    recipes = []
-    for r in sorted(db.all_recipes(), key=lambda r: r["created_at"], reverse=True):
-        r = listed(r)
-        r["hidden"] = not matches(r, words, course)
-        r["hit"] = ingredient_hit(r, words) if words and not r["hidden"] else ""
-        recipes.append(r)
-    used = [c for c in db.COURSES if any(r["course"] == c for r in recipes)]
+    everything = sorted(db.all_recipes(), key=lambda r: r["created_at"], reverse=True)
+    used = [c for c in db.COURSES if any(r["course"] == c for r in everything)]
     course = course if course in used else ""
+    entries = {r["slug"]: search.entry(r) for r in everything}
+    scores, fuzzy = search.rank(list(entries.values()), q)
+    words = search.query_words(q)
+    recipes = []
+    for order, r in enumerate(everything):
+        r = listed(r)
+        r["order"] = order
+        r["score"] = scores.get(r["slug"], 0)
+        r["hidden"] = not r["score"] or bool(course and r["course"] != course)
+        r["hit"] = search.hit_line(entries[r["slug"]], words, fuzzy) if words and not r["hidden"] else ""
+        recipes.append(r)
+    recipes.sort(key=lambda r: (r["hidden"], -r["score"], r["order"]))  # best matches first, then newest
     shown = sum(1 for r in recipes if not r["hidden"])
-    return render_template("index.html", recipes=recipes, used=used, q=q, course=course, shown=shown)
+    return render_template("index.html", recipes=recipes, used=used, q=q, course=course, shown=shown,
+                           fuzzy=fuzzy and shown > 0)
+
+
+@bp.route("/search.json")
+def search_index():
+    """Every recipe's searchable words, for the Search bar. Kept for a year under a versioned URL."""
+    resp = current_app.response_class(
+        json.dumps([search.entry(r) for r in db.all_recipes()], ensure_ascii=False, separators=(",", ":")),
+        mimetype="application/json")
+    public = not current_app.config["SITE_PASSWORD"] and not security.is_private()
+    if public and request.args.get("v") == search.version():
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif public:
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
 
 
 def listed(r: dict) -> dict:
     """A recipe as a search result: what to show, and what to search."""
     r = decorate(r)
-    ings = [ln.strip() for ln in r["ingredients"].splitlines() if ln.strip() and not ln.strip().startswith("#")]
     first = next((p.strip() for p in re.split(r"\n\s*\n", r["intro"] or "") if p.strip()), "")
     blurb = text.plain(first)
     if len(blurb) > 150:
         blurb = blurb[:150].rsplit(" ", 1)[0] + "..."
-    return dict(r, blurb=blurb, ings="\n".join(text.plain(i) for i in ings),
-                search=" ".join([r["title"], r["course"], r["cuisine"], " ".join(ings)]).lower())
-
-
-def matches(r: dict, words: list[str], course: str) -> bool:
-    if course and r["course"] != course:
-        return False
-    return all(w in r["search"] for w in words)
-
-
-def ingredient_hit(r: dict, words: list[str]) -> str:
-    """The first ingredient line a search word is in, when the title doesn't explain the match."""
-    title = r["title"].lower()
-    for line in r["ings"].splitlines():
-        if any(w in line.lower() and w not in title for w in words):
-            return line
-    return ""
+    return dict(r, blurb=blurb)
 
 
 @bp.route("/r/<slug>")

@@ -11,7 +11,7 @@
     <h1>{{ heading or ('Error ' ~ code) }}</h1>
     <p class="msg">{{ message }}</p>
     <div class="btn-row end">
-      {% if find and menu_recipes %}<a class="btn" href="{{ url_for('views.index') }}#q" data-find>{{ icon("find", 16) }}Find a recipe...</a>{% endif %}
+      {% if find and used_courses %}<a class="btn" href="{{ url_for('views.index') }}#q" data-find>{{ icon("find", 16) }}Find a recipe...</a>{% endif %}
       <a class="btn default" href="{{ url_for('views.index') }}">OK</a>
     </div>
   </div>

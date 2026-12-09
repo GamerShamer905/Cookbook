@@ -496,7 +496,8 @@
       var s = saved.w[id] || {}, el = document.getElementById(id);
       if (!el && s.slug) el = recipeWin(s.slug, s.title);
       if (!el || !el.hidden) return;
-      var wasMin = s.min;
+      // On a recipe, games and the news come back as taskbar buttons rather than over the method.
+      var wasMin = s.min || (!!document.querySelector(".page-recipe") && el.matches(".game, .news-app"));
       show(el, null, true);
       if (wasMin) { el.classList.add("min"); el.dispatchEvent(new CustomEvent("win:hide")); }
     });

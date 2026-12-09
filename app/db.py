@@ -175,6 +175,12 @@ def all_recipes():
     return [dict(r, cover=covers.get(r["id"])) for r in rows]
 
 
+def used_courses() -> list[str]:
+    """The courses that have at least one recipe, in menu order."""
+    used = {r[0] for r in get_db().execute("SELECT DISTINCT course FROM recipes")}
+    return [c for c in COURSES if c in used]
+
+
 def get_recipe(slug: str):
     row = get_db().execute("SELECT * FROM recipes WHERE slug = ?", (slug,)).fetchone()
     if row is None:

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_win.html" import browser, result with context %}
 {% block title %}{% if q %}{{ q }} · {% endif %}{{ site_title }}{% endblock %}
+{% block skip %}content{% endblock %}
 {% block body_class %}home{% endblock %}
 {% block task_icon %}{{ icon("cookbook", 16) }}{% endblock %}
 {% block content %}
@@ -15,9 +16,9 @@
   </header>
 
 
-  <p class="found" id="found" aria-live="polite">
+  <p class="found" id="found">
     {%- if not recipes %}No recipes yet. The first ones are being written, so they're coming soon.
-    {%- else %}{{ shown }} recipe{{ '' if shown == 1 else 's' }}{% if course %} in {{ course }}{% endif %}{% if q %} with <b>{{ q }}</b>{% elif not course %}, newest first{% endif %}{% endif -%}
+    {%- else %}{{ shown }} recipe{{ '' if shown == 1 else 's' }}{% if course %} in {{ course }}{% endif %}{% if q %} {{ 'like' if fuzzy else 'with' }} <b>{{ q }}</b>{% elif not course %}, newest first{% endif %}{% endif -%}
   </p>
 
   <ol class="results" id="results">

@@ -3,6 +3,7 @@
 {% block title %}{{ r.title }} · {{ site_title }}{% endblock %}
 {% block description %}{{ (r.intro or (r.title ~ ', a ' ~ r.course|lower ~ ' recipe'))[:160] }}{% endblock %}
 {% block head %}<script type="application/ld+json">{{ jsonld|safe }}</script>{% endblock %}
+{% block skip %}content{% endblock %}
 {% block body_class %}page-recipe{% endblock %}
 {% block task_icon %}{{ icon("doc", 16) }}{% endblock %}
 {% block task %}{{ r.title }}{% endblock %}
@@ -12,7 +13,7 @@
   <button class="nb" type="button" data-action="cook" aria-pressed="false">{{ icon("pot", 24) }}<span>Cook mode</span></button>
   <button class="nb nb-wide" type="button" data-action="print">{{ icon("print", 24) }}<span>Print</span></button>
   <button class="nb" type="button" data-action="units" aria-pressed="false" hidden>{{ icon("thermo", 24) }}<span>°F</span></button>
-  <a class="nb" href="{{ url_for('exports.recipe_md', slug=r.slug) }}" download title="Save this recipe as a Markdown file">{{ icon("floppy", 24) }}<span>Save .md</span></a>
+  <a class="nb nb-wide" href="{{ url_for('exports.recipe_md', slug=r.slug) }}" download title="Save this recipe as a Markdown file">{{ icon("floppy", 24) }}<span>Save .md</span></a>
   {% if is_admin() %}<a class="nb" href="{{ url_for('admin.edit', slug=r.slug) }}">{{ icon("pencil", 24) }}<span>Edit</span></a>{% endif %}
 {% endset %}
 {% set status %}
@@ -52,7 +53,7 @@
   </div>
 
   <section class="recipe-card" id="the-recipe" aria-label="The recipe">
-    <div class="ingredients">
+    <div class="ingredients" id="ingredients">
       <div class="sect-head"><h2>Ingredients</h2><button type="button" class="btn reset" data-action="reset">Untick all</button></div>
       {% if ingredients %}
       <ul class="checklist">
@@ -63,14 +64,14 @@
       </ul>
       {% else %}<p class="muted">No ingredients written down yet.</p>{% endif %}
     </div>
-    <div class="method">
+    <div class="method" id="method">
       <div class="sect-head"><h2>Method</h2><span class="hint">Tap a step when it's done. Tap again to undo.</span></div>
       {% if method %}
       <ol class="steps">
         {% set n = namespace(i=0) %}
         {% for it in method %}
           {% if it.head %}<li class="sub" role="presentation"><h3>{{ it.head }}</h3></li>
-          {% else %}{% set n.i = n.i + 1 %}<li class="step" tabindex="0" role="button" aria-pressed="false"><span class="num" aria-hidden="true">{{ n.i }}</span><p><span class="sr">Step {{ n.i }}: </span>{{ it.html }}</p></li>{% endif %}
+          {% else %}{% set n.i = n.i + 1 %}<li class="step"><button type="button" class="num" aria-pressed="false" aria-label="Step {{ n.i }} done">{{ n.i }}</button><p><span class="sr">Step {{ n.i }}: </span>{{ it.html }}</p></li>{% endif %}
         {% endfor %}
       </ol>
       {% else %}<p class="muted">No method written down yet.</p>{% endif %}
@@ -144,4 +145,10 @@
   {% endif %}
 </article>
 {% endcall %}
+{#- Outside the browser: its viewport is a container, which would pin this to it, not the screen. #}
+<div class="cookbar" role="toolbar" aria-label="Cook mode" hidden>
+  <a class="btn" href="#ingredients">{{ icon("notepad", 16) }}<span>Ingredients</span></a>
+  <a class="btn" href="#method" data-next-step>{{ icon("forward", 16) }}<span>Next step</span></a>
+  <button class="btn" type="button" data-action="cook">{{ icon("pot", 16) }}<span>Exit<span class="cb-long"> cook mode</span></span></button>
+</div>
 {% endblock %}

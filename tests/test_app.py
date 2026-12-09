@@ -258,7 +258,7 @@ def test_https_behind_proxy_secure_cookie(client):
 
 
 def test_ticker_headlines_or_no_news(client):
-    assert "no news" in client.get("/").get_data(as_text=True)
+    assert "No headlines right now" in client.get("/").get_data(as_text=True)
     page = ('<a href="/news/articles/abc"><span data-testid="card-metadata-lastupdated">30 Nov 2026</span>'
             '<h2 data-testid="card-headline" class="x">Baker revives lost loaf</h2>'
             '<p data-testid="card-description">Two weeks and three <b>attempts</b>.</p></a>'
@@ -336,10 +336,43 @@ def test_search_from_the_front_page(client):
     assert "0 recipes in Mains" not in client.get("/?course=Mains").get_data(as_text=True)  # unused course: show all
 
 
+def test_search_matching():
+    from app import search
+    e = search.entry({"slug": "ragu", "title": "Beef Ragù", "course": "Mains", "cuisine": "Italian",
+                      "ingredients": "2 onions, sliced\n250g yoghurt\n1 tbsp juice", "intro": "Freezes well.",
+                      "tips": "", "method": "Heat the oven."})
+    assert search.score(e, search.query_words("ragu"))                  # accents don't count
+    assert search.score(e, search.query_words("RAGÙ beef"))
+    assert not search.score(e, search.query_words("ice"))               # sliced, juice: not word starts
+    assert search.score(e, search.query_words("onion"))                 # word start
+    assert search.score(e, search.query_words("yogurt"))                # spelling stand-in
+    assert search.score(e, search.query_words("freezes"))               # intro counts too
+    assert not search.score(e, search.query_words("rgau"))
+    assert search.score(e, search.query_words("ragus"), fuzzy=True)     # one slip, when nothing else matched
+    assert search.score(e, ["beef"]) > search.score(e, ["onion"]) > search.score(e, ["oven"])
+    assert search.hit_line(e, ["onion"]) == "2 onions, sliced" and search.hit_line(e, ["beef"]) == ""
+
+
+def test_search_index_and_ranking(client):
+    assert api_post(client).status_code in (200, 201)
+    md = RECIPE_MD.replace("title: Lemon Drizzle Cake", "title: Lemon Posset").replace("Baking", "Desserts")
+    assert api_post(client, md=md).status_code in (200, 201)
+    html = client.get("/").get_data(as_text=True)
+    url = re.search(r'data-index="(/search\.json\?v=[0-9a-f]{10})"', html).group(1)
+    resp = client.get(url)
+    assert "immutable" in resp.headers["Cache-Control"]
+    assert {e["slug"] for e in resp.get_json()} == {"lemon-drizzle-cake", "lemon-posset"}
+    assert "data-search" not in html  # recipes' words come from the index, not every page
+    html = client.get("/?q=posset").get_data(as_text=True)
+    assert "1 recipe with <b>posset</b>" in html
+    html = client.get("/?q=posst").get_data(as_text=True)
+    assert "1 recipe like <b>posst</b>" in html
+
+
 def test_start_menu_and_user_switch(client, app):
     assert api_post(client).status_code in (200, 201)
     html = app.test_client().get("/").get_data(as_text=True)
-    assert 'id="q"' in html and 'data-search="lemon drizzle cake' in html and "<u>F</u>ind a recipe" in html
+    assert 'id="q"' in html and 'data-index="/search.json?v=' in html and "<u>F</u>ind a recipe" in html
     assert ">cook</span>" in html and "Switch to <u>c</u>hef" in html
     login(client)
     html = client.get("/").get_data(as_text=True)

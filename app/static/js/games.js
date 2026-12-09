@@ -16,7 +16,8 @@
     var SIZES = { easy: { w: 9, h: 9, n: 10 }, big: { w: 16, h: 16, n: 40 } };
     var KEY = "cookbook:sweeper";
     var sizeKey, size, cells, started, over, flags, opened, timer, secs, focusAt = 0;
-    var HINT = " Uncover every tile without touching one. Right-click, hold, or press F to flag a chilli.";
+    var HINT = " Uncover every tile without touching one. " + (matchMedia("(pointer: coarse)").matches
+      ? "Press and hold a tile to flag a chilli." : "Right-click or press F to flag a chilli.");
 
     var around = function (i) {
       var x = i % size.w, y = Math.floor(i / size.w), out = [];

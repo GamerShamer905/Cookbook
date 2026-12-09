@@ -14,11 +14,11 @@
   --ink-soft: #2b2b2b;
   --muted: #4a4a4a;
   --title-a: #000080;
-  --title-b: #1084d0;
+  --title-b: #0f78c0;  /* white title text stays 4.5:1 all the way along */
   --title-ink: #ffffff;
-  --title-off-a: #808080;
-  --title-off-b: #b5b5b5;
-  --title-off-ink: #d4d0c8;
+  --title-off-a: #4f4f4f;
+  --title-off-b: #6a6a6a;
+  --title-off-ink: #ececec;
   --select: #000080;
   --select-ink: #ffffff;
   --tip: #ffffe1;
@@ -27,7 +27,7 @@
   --visited: #551a8b;
   --done: #5c5c5c;
   --folder: #f6d34a;
-  --pixel: "Pixelify Sans", "MS Sans Serif", Tahoma, system-ui, sans-serif;
+  --pixel: "Pixel Digits", "Pixelify Sans", "MS Sans Serif", Tahoma, system-ui, sans-serif;
   --read: "Atkinson Hyperlegible", Verdana, system-ui, sans-serif;
   --raised: inset -1px -1px var(--dark), inset 1px 1px var(--hi), inset -2px -2px var(--shade), inset 2px 2px var(--lite);
   --sunken: inset -1px -1px var(--hi), inset 1px 1px var(--shade), inset -2px -2px var(--lite), inset 2px 2px var(--dark);
@@ -43,7 +43,7 @@
   :root:not([data-theme="light"]) {
     --desk: #0e5556; --desk-ink: #f0f6f6; --face: #45464c; --hi: #8b8d97; --lite: #5c5e66;
     --shade: #26272b; --dark: #08080a; --field: #1c1d21; --ink: #eef0f4; --ink-soft: #d6d9e1;
-    --muted: #b9bdc8; --title-a: #0b2a8f; --title-b: #2b8ad8; --title-off-a: #34353b; --title-off-b: #5b5d66; --title-off-ink: #c3c6cf;
+    --muted: #b9bdc8; --title-a: #0b2a8f; --title-b: #1f6fba; --title-off-a: #34353b; --title-off-b: #5b5d66; --title-off-ink: #e2e4ea;
     --select: #2f5bc4; --select-ink: #ffffff; --tip: #3d3514; --tip-ink: #fbf2c9; --tip-edge: #9a8536;
     --link: #9cc2ff; --visited: #cdb0ff; --done: #9a9ea8; --accent: #7fb6ff;
     --drop: 3px 4px 14px rgba(0, 0, 0, 0.55); --error: #ff8a80; color-scheme: dark;
@@ -54,7 +54,7 @@
 :root[data-theme="dark"] {
   --desk: #0e5556; --desk-ink: #f0f6f6; --face: #45464c; --hi: #8b8d97; --lite: #5c5e66;
     --shade: #26272b; --dark: #08080a; --field: #1c1d21; --ink: #eef0f4; --ink-soft: #d6d9e1;
-    --muted: #b9bdc8; --title-a: #0b2a8f; --title-b: #2b8ad8; --title-off-a: #34353b; --title-off-b: #5b5d66; --title-off-ink: #c3c6cf;
+    --muted: #b9bdc8; --title-a: #0b2a8f; --title-b: #1f6fba; --title-off-a: #34353b; --title-off-b: #5b5d66; --title-off-ink: #e2e4ea;
     --select: #2f5bc4; --select-ink: #ffffff; --tip: #3d3514; --tip-ink: #fbf2c9; --tip-edge: #9a8536;
     --link: #9cc2ff; --visited: #cdb0ff; --done: #9a9ea8; --accent: #7fb6ff;
     --drop: 3px 4px 14px rgba(0, 0, 0, 0.55); --error: #ff8a80; color-scheme: dark;
@@ -62,11 +62,14 @@
 
 /* ---------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
+/* No ligatures anywhere: Pixelify's "fi" is drawn as one glyph that reads as "A" ("Arst"). Important,
+   because every `font:` shorthand below would otherwise reset it. */
+* { font-variant-ligatures: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--taskbar-h) + 16px); }
 body {
   margin: 0; min-height: 100vh; background: var(--desk); color: var(--ink);
   font: 400 16px/1.4 var(--pixel); padding-bottom: calc(var(--taskbar-h) + 24px);
-  -webkit-font-smoothing: none; font-smooth: never;
+  -webkit-font-smoothing: none;
 }
 .px { display: block; flex: none; image-rendering: pixelated; }
 a { color: var(--link); text-underline-offset: 2px; }
@@ -102,7 +105,7 @@ html { scrollbar-color: var(--shade) var(--lite); }
 .tb .px { width: auto; height: 7px; }
 .tb-off { color: var(--shade); cursor: default; }
 .win-body { padding: 12px; }
-.win.min .win-body, .win.min .menu-strip { display: none; }
+.win.min .win-body { display: none; }
 .win.max { grid-column: 1 / -1; }
 .win.max .win-body { min-height: 60vh; }
 .status-bar { display: flex; gap: 2px; margin-top: 2px; font-size: 14px; }
@@ -146,7 +149,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 1
 /* details view (lists of recipes) */
 .details { width: 100%; border-collapse: collapse; font: 400 15px/1.3 var(--pixel); }
 .details th { text-align: left; font-weight: 400; padding: 4px 8px; background: var(--face); box-shadow: var(--raised); white-space: nowrap; }
-.details td { padding: 6px 8px; vertical-align: middle; }
+.details td { padding: 6px 8px; vertical-align: middle; overflow-wrap: anywhere; }
 @media (hover: hover) { .details tr:hover td { background: color-mix(in srgb, var(--select) 12%, transparent); } }
 .details .name { display: inline-flex; align-items: center; gap: 8px; }
 .details .name .px { width: 16px; height: 16px; }
@@ -164,6 +167,7 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 1
 .navbar::before, .locbar::before, .bookmarks::before { content: ""; position: absolute; left: 3px; top: 5px; bottom: 5px; width: 3px; box-shadow: inset 1px 1px var(--hi), inset -1px -1px var(--shade); }
 .navbar { grid-area: nav; display: flex; align-items: stretch; gap: 2px; padding: 2px 4px 4px 14px; box-shadow: 0 1px var(--shade), 0 2px var(--hi); overflow-x: auto; scrollbar-width: none; }
 .nb, .nb:visited { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; flex: none; min-width: 64px; padding: 5px 6px 4px; border: 0; background: none; color: var(--ink); font: 400 14px/1 var(--pixel); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.nb[hidden] { display: none; }
 .nb .px { width: 24px; height: 24px; }
 .nb:hover { box-shadow: inset 1px 1px var(--hi), inset -1px -1px var(--shade); }
 .nb:active, .nb[aria-pressed="true"] { box-shadow: inset 1px 1px var(--shade), inset -1px -1px var(--hi); }
@@ -188,14 +192,18 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; app
 @keyframes page-a { 50% { visibility: hidden; } }
 @keyframes page-b { 50% { visibility: visible; } }
 .suggest { position: absolute; z-index: 30; top: calc(100% + 2px); left: 0; right: 0; list-style: none; margin: 0; padding: 2px; max-height: 320px; overflow-y: auto; background: var(--field); box-shadow: 0 0 0 1px var(--dark), var(--drop); }
-.suggest li[hidden] { display: none; }
-.suggest a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; color: var(--ink); text-decoration: none; font: 400 16px/1.2 var(--pixel); }
-.suggest a .px { width: 16px; height: 16px; }
-.suggest a:hover, .suggest a:focus-visible { background: var(--select); color: var(--select-ink); outline: none; }
-.suggest small { margin-left: auto; font-size: 14px; opacity: 0.8; }
+.suggest [role=option] { display: flex; align-items: center; gap: 8px; padding: 7px 8px; color: var(--ink); font: 400 16px/1.2 var(--pixel); cursor: pointer; }
+.suggest [role=option] .px { width: 16px; height: 16px; }
+.suggest [role=option]:hover, .suggest .active { background: var(--select); color: var(--select-ink); }
+.suggest .all { margin-top: 2px; box-shadow: inset 0 1px var(--lite); color: var(--link); }
+.suggest .all:hover, .suggest .all.active { color: var(--select-ink); }
+.suggest .all .px { visibility: hidden; }
+.suggest small { margin-left: auto; font: 400 14px/1.2 var(--read); opacity: 0.85; }
+@media (pointer: coarse) { .suggest [role=option] { min-height: 44px; } }
 .suggest .none { padding: 7px 8px; font-size: 15px; color: var(--muted); }
 .viewport { flex: 1; background: var(--field); color: var(--ink); box-shadow: var(--sunken); padding: 2px; container-type: inline-size; }
 .browser .status-bar { margin-top: 3px; }
+.viewport:focus { outline: none; }  /* where Skip to content lands */
 .page { padding: clamp(20px, 3vw, 34px) clamp(18px, 3.6vw, 44px) 40px; }
 
 
@@ -252,7 +260,7 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; app
 .thumb .px { width: 40px; height: 40px; }
 .result h3 { font: 700 21px/1.2 var(--pixel); }
 .result h3 a:focus-visible { outline: 1px dotted var(--ink); outline-offset: 2px; }
-.result .facts { margin-top: 5px; font: 400 15px/1.3 var(--pixel); color: var(--muted); }
+.result .facts { margin-top: 5px; font: 400 15px/1.35 var(--read); color: var(--muted); -webkit-font-smoothing: antialiased; }
 .result .blurb { margin-top: 6px; max-width: 68ch; font: 400 17px/1.5 var(--read); }
 .result .hit { margin-top: 6px; font: 400 16px/1.45 var(--read); color: var(--ink-soft); }
 .result .hit[hidden] { display: none; }
@@ -269,7 +277,7 @@ mark { background: var(--folder); color: #000; padding: 0 2px; }
 .recipe-top { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px; align-items: start; }
 .recipe-top.no-photo { grid-template-columns: minmax(0, 1fr); }
 .recipe-top h1 { font: 700 clamp(32px, 4.4vw, 52px)/1.02 var(--pixel); letter-spacing: -0.01em; text-wrap: balance; }
-.recipe-meta { margin-top: 8px; font-size: 15px; color: var(--muted); }
+.recipe-meta { margin-top: 8px; font: 400 16px/1.4 var(--read); color: var(--muted); -webkit-font-smoothing: antialiased; }
 .intro { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; font: 400 18px/1.55 var(--read); max-width: 62ch; }
 .hero-frame { padding: 6px; background: var(--field); box-shadow: var(--sunken); }
 .hero-frame img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
@@ -306,7 +314,9 @@ mark { background: var(--folder); color: #000; padding: 0 2px; }
 .steps { counter-reset: none; }
 .step { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding: 12px; cursor: pointer; font: 400 18px/1.55 var(--read); }
 @media (hover: hover) { .step:hover { background: color-mix(in srgb, var(--select) 10%, transparent); } }
-.step .num { display: grid; place-items: center; width: 30px; height: 30px; background: var(--face); box-shadow: var(--raised); font: 700 16px/1 var(--pixel); color: var(--ink); }
+.step .num { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: var(--face); box-shadow: var(--raised); font: 700 16px/1 var(--pixel); color: var(--ink); cursor: pointer; }
+.step .num:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px; }
+.step.current .num:focus-visible { outline-color: var(--ink); }
 .step.done p { color: var(--done); text-decoration: line-through; text-decoration-thickness: 2px; }
 .step.done .num { box-shadow: var(--pressed); color: var(--done); }
 .step.current { background: var(--select); color: var(--select-ink); }
@@ -314,7 +324,6 @@ mark { background: var(--folder); color: #000; padding: 0 2px; }
 
 .tip { display: grid; grid-template-columns: auto 1fr; gap: 14px; margin-top: 20px; padding: 14px 16px; background: var(--tip); color: var(--tip-ink); box-shadow: 0 0 0 1px var(--tip-edge); }
 .tip .px { width: 32px; height: 32px; }
-.end-row { margin-top: 20px; }
 .tip h2 { font: 700 18px/1.2 var(--pixel); margin-bottom: 6px; }
 .tip p { font: 400 17px/1.55 var(--read); }
 .tip p + p { margin-top: 8px; }
@@ -391,7 +400,6 @@ details.paste summary { cursor: pointer; font-size: 15px; padding: 4px 0; }
 .start-items u { text-decoration-thickness: 1px; text-underline-offset: 2px; }
 .start-items .sep { height: 2px; margin: 4px 4px; box-shadow: inset 0 1px var(--shade), inset 0 -1px var(--hi); }
 .start-items form { margin: 0; }
-.start-items .course-link .dot { width: 10px; height: 10px; margin: 0 9px; box-shadow: inset 0 0 0 1px var(--dark); }
 
 .tasks { flex: 0 1 auto; min-width: 0; display: flex; gap: 3px; }
 .task { flex: 0 1 200px; min-width: 44px; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: 0; box-shadow: var(--raised); background: var(--face); color: var(--ink); font: 400 15px/1 var(--pixel); text-align: left; cursor: pointer; }
@@ -404,6 +412,11 @@ button.task:focus-visible { outline: 1px dotted var(--ink); outline-offset: -5px
 .news { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; overflow: hidden; box-shadow: var(--pressed); background: var(--field); }
 .news-track { display: inline-flex; white-space: nowrap; animation: crawl 80s linear infinite; animation-delay: var(--crawl-at, 0s); padding-left: 12px; }
 .news-track:has(a:hover, a:focus-visible) { animation-play-state: paused; }
+/* Reading a recipe: the headlines hold still beside it. */
+.page-recipe .news-track { animation-play-state: paused; }
+.on-touch { display: none; }
+@media (pointer: coarse) { .on-touch { display: inline; } .on-mouse { display: none; } }
+.news-none { padding: 0 12px; font-size: 15px; color: var(--muted); white-space: nowrap; }
 .news-track ul { display: inline-flex; list-style: none; margin: 0; padding: 0; }
 .news-track li { padding-right: 34px; font-size: 15px; }
 .news-track li::before { content: "BBC"; margin-right: 8px; padding: 0 4px; background: var(--ink); color: var(--field); font: 700 11px/1.3 var(--read); letter-spacing: 0.04em; vertical-align: 1px; -webkit-font-smoothing: antialiased; }
@@ -551,7 +564,7 @@ body.embedded .page { padding: 20px 22px 28px; }
 @media (max-width: 759px), (max-height: 559px) {
   .float { left: 6px !important; right: 6px; top: 6px !important; width: auto !important; height: auto !important; max-height: calc(100dvh - var(--taskbar-h) - 12px); max-width: none; }
   .float.recipe-win, .float.max { bottom: calc(var(--taskbar-h) + 6px); height: auto !important; }
-  .float [data-max], .grip { display: none; }
+  .float [data-max], .browser [data-max], .grip { display: none; }
   .desk { padding: 10px 8px 16px; }
   .desk-icons { flex-direction: row; max-height: none; justify-content: flex-start; }
   .balloon { position: static; margin-top: 12px; max-width: none; }
@@ -574,8 +587,14 @@ body.embedded .page { padding: 20px 22px 28px; }
 /* ---------------------------------------------------------------- cook mode */
 body.cooking .news, body.cooking .news-open, body.cooking .intro, body.cooking .hero-col, body.cooking .extra, body.cooking .tip { display: none; }
 body.cooking .recipe-top { grid-template-columns: 1fr; }
-body.cooking .toolbar { position: sticky; top: 0; z-index: 5; background: var(--face); padding-top: 6px; }
-body.cooking .toolbar > :not([data-action=cook]) { display: none; }
+/* The cook bar: pinned above the taskbar, in thumb reach, with the way out and the jumps between lists. */
+.cookbar { position: fixed; z-index: 15; left: 50%; bottom: calc(var(--taskbar-h) + env(safe-area-inset-bottom, 0px) + 8px); transform: translateX(-50%);
+  display: flex; gap: 4px; padding: 4px; background: var(--face); box-shadow: var(--raised), var(--drop); max-width: calc(100vw - 12px); }
+.cookbar[hidden] { display: none; }
+.cookbar .btn { min-width: 0; white-space: nowrap; }
+body.cooking { padding-bottom: calc(var(--taskbar-h) + 84px + env(safe-area-inset-bottom, 0px)); }
+html:has(body.cooking) { scroll-padding-bottom: calc(var(--taskbar-h) + 80px); }
+@media (max-width: 420px) { .cookbar { left: 6px; right: 6px; transform: none; } .cookbar .btn { flex: 1 1 auto; padding-inline: 6px; } .cb-long { display: none; } }
 body.cooking .checklist label, body.cooking .step { font-size: 22px; }
 body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
 @container (max-width: 640px) { body.cooking .recipe-card { grid-template-columns: minmax(0, 1fr); } }
@@ -606,7 +625,15 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
   .details .hide-sm, .hide-sm { display: none; }
   .status-bar > *:first-child { min-width: 0; }
   .toolbar .btn { flex: 1 1 auto; }
-  .chrome { grid-template-areas: "nav throb" "loc loc" "book book"; }
+  .chrome { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "loc" "book"; padding-bottom: 4px; }
+  .throbber { display: none; }
+  /* The courses as one row that scrolls sideways, and only where they filter: the front page. */
+  .bookmarks { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: 28px;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+  .bookmarks::-webkit-scrollbar { display: none; }
+  .bookmarks a { flex: none; }
+  .page-recipe .bookmarks, .page-recipe .chrome .bookmarks { display: none; }
+  .hero-frame img { max-height: 220px; }
   .browser { min-height: calc(100dvh - var(--taskbar-h) - 36px); }
   .menubar { font-size: 14px; }
   .menu > summary { padding: 4px 7px; }
@@ -623,9 +650,9 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
 .nb-off .px { filter: grayscale(1); opacity: 0.45; }
 .nb-sep { margin: 4px 1px; }
   .locbar { padding-left: 12px; gap: 6px; }
+  .loc-field { position: static; }
+  .suggest { left: 4px; right: 4px; top: calc(100% + 1px); }
   .locbar label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .throbber { width: 52px; margin: 2px 0 4px; }
-  .throbber .px { width: 26px; height: 26px; }
   .page { padding: 18px 14px 28px; }
   .result { grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
   .thumb { width: 84px; }
@@ -646,12 +673,21 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
   .menu-list a, .menu-list button { min-height: 44px; }
   .bookmarks a, .bookmarks a:visited { min-height: 40px; padding: 8px 10px; }
   .loc-field input { min-height: 42px; }
+  textarea, select, input[type=text], input[type=password], input[type=number], input:not([type]) { font-size: 16px; }
   .btn { min-height: 40px; }
   .tray-btn { min-height: 38px; min-width: 40px; }
   .nr-list li { padding: 10px 8px; }
 }
 /* Short screens (a phone on its side): the snake board is sized by height so all of it shows, and
    on touch screens the steering pad sits beside it instead of below. */
+@media (max-height: 559px) and (min-width: 641px) {
+  .chrome { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "loc" "book"; padding-bottom: 3px; }
+  .throbber, .page-recipe .bookmarks, .nb-wide { display: none; }
+  .nb { flex-direction: row; min-width: 0; padding: 4px 8px; gap: 6px; }
+  .nb .px { width: 20px; height: 20px; }
+  .locbar { padding-top: 4px; }
+  .bookmarks { padding-top: 3px; }
+}
 @media (max-height: 559px) {
   .sn-board { width: min(100%, calc((100dvh - var(--taskbar-h) - 150px) * 4 / 3)); margin-inline: auto; }
   #snake .game-msg { font-size: 14px; }
@@ -675,9 +711,8 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
   .tb { width: 30px; height: 26px; }
   .title-btns { gap: 4px; }
   .title-bar { height: 32px; }
-  .tab { min-height: 40px; }
   .tray-btn { height: 36px; min-width: 36px; justify-content: center; }
-  .find-results a, .start-items a, .start-items button { min-height: 44px; }
+  .start-items a, .start-items button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .news-track { animation: none; }

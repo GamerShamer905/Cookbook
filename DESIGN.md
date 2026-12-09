@@ -15,7 +15,7 @@ colors:
   muted: "#4a4a4a"
   done: "#5c5c5c"
   title-navy: "#000080"
-  title-blue: "#1084d0"
+  title-blue: "#0f78c0"
   title-ink: "#ffffff"
   select: "#000080"
   select-ink: "#ffffff"
@@ -119,7 +119,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: The Cookbook
-Colors: primary: title-navy #000080; secondary: tip #ffffe1; tertiary: error #8b0000; neutral: desk #008080; primary: title-blue #1084d0; primary: select #000080; primary: link #0000ee (+14 more in the sidecar)
+Colors: primary: title-navy #000080; secondary: tip #ffffe1; tertiary: error #8b0000; neutral: desk #008080; primary: title-blue #0f78c0; primary: select #000080; primary: link #0000ee (+14 more in the sidecar)
 Fonts: Pixelify Sans (display, headline, title, window-title, label); Atkinson Hyperlegible (lede, body)
 Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 20px
 Radius: none 0px
@@ -144,6 +144,10 @@ Do:
 - Do use the raised, sunken and pressed bevels for every surface state.
 - Do draw new icons as text grids in app/icons.py with the existing palette.
 - Do keep recipe text in Atkinson Hyperlegible at 17px or larger.
+- Do show digits in Atkinson even inside pixel text (the "Pixel Digits" face does it): times, quantities and step numbers must read at a glance. Ligatures stay off everywhere.
+- Do keep title-bar text at 4.5:1 or better along the whole gradient, inactive windows included.
+- Do give message boxes (the window macro with cls "dialog") only a close button.
+- Do search through app/search.py and its mirror in site.js together: word starts, no accents, plurals, a few UK/US spellings, one-letter slips only when nothing else matches.
 - Do size controls for fingers on touch screens (about 40px), keep phones to one column, and follow the device's light or dark setting.
 - Do keep motion to the set in the full text (window zoom, menu slide, a quick page crossfade, Start unroll, ticker crawl), all calmed under reduced motion.
 Full: .impeccable/design-full.md (read a section when you need its detail)

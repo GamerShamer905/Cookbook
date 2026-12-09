@@ -207,6 +207,12 @@
         ],
         "createdAt": "2026-12-08T04:44:45.362Z",
         "reason": "intentional: the specimen mockup is built on Fraunces variable weight"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "pixel digits",
+        "createdAt": "2026-12-09T07:38:13.919Z",
+        "reason": "Claude decided during the typeset pass: 'Pixel Digits' is a digits-only alias of the declared Atkinson Hyperlegible files (unicode-range U+0030-0039), documented in DESIGN.md's Do rules"
       }
     ]
   }

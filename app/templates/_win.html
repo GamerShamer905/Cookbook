@@ -1,4 +1,5 @@
 {# A Windows 98 window. `heading` sets the title's tag (h1 for a page's main window). #}
+{# A message box (cls "dialog") has only its close button, like Windows 98's. #}
 {% macro window(title, icon_name="doc", id="", cls="", close=None, heading="h2", tag="section") -%}
 {%- set tid = (id or title|lower|replace(" ", "-")|replace(".", "-")) ~ "-title" -%}
 <{{ tag }} class="win {{ cls }}"{% if id %} id="{{ id }}"{% endif %} aria-labelledby="{{ tid }}">
@@ -6,8 +7,10 @@
     {{ icon(icon_name, 16) }}
     <{{ heading }} class="title-text" id="{{ tid }}">{{ title }}</{{ heading }}>
     <span class="title-btns">
+      {%- if "dialog" not in cls.split() %}
       <button type="button" class="tb" data-win="min" aria-label="Minimise {{ title }}" aria-expanded="true">{{ icon("g-min", 8) }}</button>
       <button type="button" class="tb" data-win="max" aria-label="Maximise {{ title }}" aria-pressed="false">{{ icon("g-max", 9) }}</button>
+      {%- endif %}
       {%- if close %}
       <a class="tb" href="{{ close }}" aria-label="Close {{ title }}">{{ icon("g-close", 8) }}</a>
       {%- else %}
@@ -37,7 +40,7 @@
 {%- endmacro %}
 
 {% macro browser(title, icon_name="cookbook", tools="", status="", q="", course=None, md_url=None, recipe=False) -%}
-{%- set used = [] %}{% for m in menu_recipes %}{% if m.course not in used %}{% set _ = used.append(m.course) %}{% endif %}{% endfor %}
+{%- set used = used_courses %}
 {%- if embed %}
 <div class="viewport embed-view" id="viewport">{{ caller() }}</div>
 {%- else %}
@@ -81,19 +84,9 @@
       </div>
     </details>
     <details class="menu">
-      <summary><u>B</u>ookmarks</summary>
-      <div class="menu-list">
-        <a href="{{ url_for('views.index') }}">{{ icon("folder", 16) }}<span>All recipes</span></a>
-        {% for c in courses if c in used %}
-        <a href="{{ url_for('views.index', course=c) }}"><span class="no-ico"><b class="dot c-{{ course_style[c][0] }}"></b></span><span>{{ c }}</span></a>
-        {% endfor %}
-      </div>
-    </details>
-    <details class="menu">
       <summary><u>H</u>elp</summary>
       <div class="menu-list">
         <a href="{{ url_for('views.terms') }}">{{ icon("doc", 16) }}<span>Terms &amp; credits</span></a>
-        <a href="{{ url_for('views.desktop') }}">{{ icon("noodles", 16) }}<span>Take a break (games)</span></a>
       </div>
     </details>
   </nav>
@@ -109,16 +102,12 @@
     <form class="locbar" role="search" action="{{ url_for('views.index') }}" id="search-form">
       <label for="q">{{ icon("g-find", 16) }}<span>Search:</span></label>
       <span class="loc-field">
-        <input type="search" id="q" name="q" value="{{ q }}" autocomplete="off" spellcheck="false"
-               placeholder="A recipe or an ingredient">
-        {% if menu_recipes %}
-        <ul class="suggest" id="suggest" aria-label="Matching recipes" hidden>
-          {% for m in menu_recipes %}
-          <li data-search="{{ m.search }}" hidden><a href="{{ url_for('views.recipe', slug=m.slug) }}">{{ icon("doc", 16) }}<span>{{ m.title }}</span><small>{{ m.course }}</small></a></li>
-          {% endfor %}
-          <li class="none" hidden>No recipe has that in it. Try one word, like an ingredient.</li>
-        </ul>
-        {% endif %}
+        <input type="search" id="q" name="q" value="{{ q }}" autocomplete="off" spellcheck="false" enterkeyhint="search"
+               placeholder="A recipe or an ingredient"{% if search_url %} data-index="{{ search_url }}"{% endif %}>
+        {#- Other pages: recipes matching what's typed drop down here, built from the index by site.js. #}
+        <ul class="suggest" id="suggest" role="listbox" aria-label="Matching recipes" hidden></ul>
+        <template id="suggest-icon">{{ icon("doc", 16) }}</template>
+        <span class="sr" id="search-say" role="status"></span>
       </span>
       <button class="btn go" type="submit">Go</button>
     </form>
@@ -134,7 +123,7 @@
       {{ icon("cookbook", 32, cls="f1") }}{{ icon("cookbook-open", 32, cls="f2") }}
     </a>
   </div>
-  <div class="viewport">{{ caller() }}</div>
+  <div class="viewport" id="content" tabindex="-1">{{ caller() }}</div>
   <div class="status-bar">
     <span class="status-msg" id="status-msg" aria-live="off">Document: Done</span>
     <span class="meter" aria-hidden="true"><span id="meter-fill"></span></span>
@@ -147,7 +136,7 @@
 
 {# One recipe in a list of results: thumbnail, linked title, facts, a line of description. #}
 {% macro result(r, hit="") -%}
-<li class="result" data-course="{{ r.course }}" data-search="{{ r.search }}" data-ings="{{ r.ings }}"{% if r.hidden %} hidden{% endif %}>
+<li class="result" data-slug="{{ r.slug }}" data-course="{{ r.course }}" data-order="{{ r.order }}"{% if r.hidden %} hidden{% endif %}>
   <a class="thumb" href="{{ url_for('views.recipe', slug=r.slug) }}" tabindex="-1" aria-hidden="true">
     {%- if r.cover %}<img src="{{ url_for('views.photo', name=r.cover.replace('.jpg', '-sm.jpg')) }}" alt="" loading="lazy">
     {%- else %}{{ icon("folder", 40) }}{% endif -%}

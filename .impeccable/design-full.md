@@ -15,7 +15,7 @@ colors:
   muted: "#4a4a4a"
   done: "#5c5c5c"
   title-navy: "#000080"
-  title-blue: "#1084d0"
+  title-blue: "#0f78c0"
   title-ink: "#ffffff"
   select: "#000080"
   select-ink: "#ffffff"

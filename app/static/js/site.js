@@ -75,8 +75,11 @@
   });
 
   // ---- Forward and Reload. Forward greys out when the browser can tell there's nowhere to go.
+  // Where the browser can't tell (no Navigation API), the toolbar button goes rather than sit there dead.
   $$("[data-forward]").forEach(function (b) {
-    if (window.navigation && "canGoForward" in navigation && !navigation.canGoForward) {
+    var knows = window.navigation && "canGoForward" in navigation;
+    if (!knows && b.classList.contains("nb")) { b.hidden = true; return; }
+    if (knows && !navigation.canGoForward) {
       b.disabled = true; b.classList.add("nb-off");
     }
     b.addEventListener("click", function () { history.forward(); });
@@ -138,49 +141,138 @@
     if (meter) { meter.style.transition = "none"; meter.style.width = "0"; }
   });
 
-  var wordsOf = function (s) { return s.toLowerCase().trim().split(/\s+/).filter(Boolean); };
-  var escRe = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); };
-  // Text with each search word wrapped in <mark>, built as DOM so nothing is parsed as HTML.
-  var marked = function (el, text, words) {
+  // ---- search: the same matcher as app/search.py, so the page and a link with ?q= agree.
+  // A word matches the start of a word in the recipe; accents and case don't count; a plural finds
+  // the single; a few spellings stand in for each other. A one-letter slip counts only when nothing
+  // matches at all. Ranked by where the words matched: title, course or cuisine, ingredients, the rest.
+  var ALIASES = [
+    ["yoghurt", "yogurt"], ["chilli", "chili", "chile"], ["aubergine", "eggplant"],
+    ["courgette", "zucchini"], ["coriander", "cilantro"], ["rocket", "arugula"],
+    ["prawn", "shrimp"], ["potato", "spud", "tater"], ["mince", "ground"],
+    ["chickpea", "garbanzo"], ["beetroot", "beet"], ["porridge", "oatmeal"],
+    ["biscuit", "cookie"], ["caster", "superfine"], ["bicarbonate", "bicarb", "soda"]
+  ];
+  var alias = {};
+  ALIASES.forEach(function (g) { g.forEach(function (w) { alias[w] = g; }); });
+  var fold = function (s) {
+    return (s || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  };
+  var wordsOf = function (s) { return fold(s).split(" ").filter(Boolean); };
+  var forms = function (w) {
+    var out = [w];
+    if (w.length > 4 && /es$/.test(w)) out.push(w.slice(0, -2));
+    if (w.length > 3 && /s$/.test(w)) out.push(w.slice(0, -1));
+    out.slice().forEach(function (f) { (alias[f] || []).forEach(function (a) { if (out.indexOf(a) < 0) out.push(a); }); });
+    return out;
+  };
+  var near = function (a, b) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    if (a.length === b.length) {
+      var d = [];
+      for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) d.push(i);
+      return d.length === 1 || (d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]);
+    }
+    if (a.length > b.length) { var t = a; a = b; b = t; }
+    for (var j = 0; j < b.length; j++) if (a === b.slice(0, j) + b.slice(j + 1)) return true;
+    return false;
+  };
+  var wordHits = function (w, hay, fuzzy) {
+    var fs = forms(w);
+    if (hay.some(function (h) { return fs.some(function (f) { return h.indexOf(f) === 0; }); })) return true;
+    return !!fuzzy && w.length >= 4 && hay.some(function (h) { return near(w, h) || near(w, h.slice(0, w.length)); });
+  };
+  var WORTH = [["t", 8], ["m", 4], ["i", 2], ["x", 1]];
+  var score = function (e, words, fuzzy) {
+    if (!words.length) return 1;
+    if (!e.split) { e.split = {}; WORTH.forEach(function (f) { e.split[f[0]] = e[f[0]].split(" "); }); }
+    var total = 0;
+    for (var i = 0; i < words.length; i++) {
+      var best = 0;
+      for (var k = 0; k < WORTH.length && !best; k++) if (wordHits(words[i], e.split[WORTH[k][0]], fuzzy)) best = WORTH[k][1];
+      if (!best) return 0;
+      total += best;
+    }
+    return total;
+  };
+  // {slug: score} for the recipes that match, and whether they're only close matches.
+  var rank = function (entries, words) {
+    var pass = function (fuzzy) {
+      var out = {}, any = false;
+      entries.forEach(function (e) { var n = score(e, words, fuzzy); if (n) { out[e.slug] = n; any = true; } });
+      return any ? out : null;
+    };
+    var strict = pass(false);
+    if (strict || !words.length) return { scores: strict || {}, fuzzy: false };
+    var close = pass(true);
+    return { scores: close || {}, fuzzy: !!close };
+  };
+  var hitLine = function (e, words, fuzzy) {
+    var title = e.t.split(" ");
+    return e.ings.find(function (line) {
+      var hay = wordsOf(line);
+      return words.some(function (w) { return wordHits(w, hay, fuzzy) && !wordHits(w, title, fuzzy); });
+    }) || "";
+  };
+  // A line with each matching word wrapped in <mark>, built as DOM so nothing is parsed as HTML.
+  var marked = function (el, text, words, fuzzy) {
     el.textContent = "";
-    if (!words.length) { el.textContent = text; return; }
-    var re = new RegExp("(" + words.map(escRe).join("|") + ")", "ig");
-    text.split(re).forEach(function (part, i) {
-      if (!part) return;
-      if (i % 2) { var m = document.createElement("mark"); m.textContent = part; el.appendChild(m); }
-      else el.appendChild(document.createTextNode(part));
+    text.split(/(\s+)/).forEach(function (part) {
+      var w = wordsOf(part);
+      if (w.length && words.some(function (q) { return wordHits(q, w, fuzzy); })) {
+        var m = document.createElement("mark"); m.textContent = part; el.appendChild(m);
+      } else el.appendChild(document.createTextNode(part));
     });
   };
+  // The index of every recipe's words: fetched once, kept by the browser until a recipe changes.
+  var indexP = null;
+  var loadIndex = function () {
+    if (!indexP) {
+      indexP = q && q.dataset.index
+        ? fetch(q.dataset.index, { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        : Promise.resolve(null);
+    }
+    return indexP;
+  };
+  // Screen readers hear the count once typing pauses, not after every key.
+  var sayTimer = null, searchSay = $("#search-say");
+  var announce = function (t) {
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(function () { if (searchSay) searchSay.textContent = t; }, 700);
+  };
+  var plural = function (n) { return n + " recipe" + (n === 1 ? "" : "s"); };
 
-  // ---- front page: the results filter as you type, and by course
+  // ---- front page: the results filter and reorder as you type, and filter by course
   var results = $("#results");
   if (results && q && $(".home")) {
     var items = $$(".result", results), found = $("#found"), count = $("#count"), nothing = $("#nothing");
-    var courseLinks = $$("#courses a");
+    var courseLinks = $$("#courses a"), byslug = null;
     var course = (courseLinks.find(function (a) { return a.getAttribute("aria-current"); }) || { dataset: { course: "" } }).dataset.course;
-    var plural = function (n) { return n + " recipe" + (n === 1 ? "" : "s"); };
     var run = function () {
-      var words = wordsOf(q.value), shown = 0;
+      if (!byslug) return;
+      var words = wordsOf(q.value), r = rank(Object.keys(byslug).map(function (k) { return byslug[k]; }), words), shown = 0;
       items.forEach(function (li) {
-        var ok = (!course || li.dataset.course === course) && words.every(function (w) { return li.dataset.search.indexOf(w) !== -1; });
+        var e = byslug[li.dataset.slug], n = r.scores[li.dataset.slug] || 0;
+        var ok = !!e && !!n && (!course || li.dataset.course === course);
         li.hidden = !ok;
+        li.dataset.score = ok ? n : 0;
         if (!ok) return;
         shown++;
-        var hit = $(".hit", li), title = $("h3", li).textContent.toLowerCase(), line = "";
-        if (words.length) {
-          line = li.dataset.ings.split("\n").find(function (l) {
-            var low = l.toLowerCase();
-            return words.some(function (w) { return low.indexOf(w) !== -1 && title.indexOf(w) === -1; });
-          }) || "";
-        }
+        var hit = $(".hit", li), line = words.length ? hitLine(e, words, r.fuzzy) : "";
         hit.hidden = !line;
-        if (line) marked($("span", hit), line, words);
+        if (line) marked($("span", hit), line, words, r.fuzzy);
       });
+      // Best matches first, then newest; with nothing typed, newest first.
+      items.slice().sort(function (a, b) {
+        return (words.length ? b.dataset.score - a.dataset.score : 0) || a.dataset.order - b.dataset.order;
+      }).forEach(function (li) { results.appendChild(li); });
+      var summary = plural(shown) + (course ? " in " + course : "");
       if (items.length) {
-        found.textContent = plural(shown) + (course ? " in " + course : "");
-        if (words.length) { found.append(" with "); var b = document.createElement("b"); b.textContent = q.value.trim(); found.append(b); }
+        found.textContent = summary;
+        if (words.length) { found.append(r.fuzzy ? " like " : " with "); var b = document.createElement("b"); b.textContent = q.value.trim(); found.append(b); }
         else if (!course) found.append(", newest first");
       }
+      announce(found.textContent);
       if (count) count.textContent = plural(shown);
       if (nothing) {
         nothing.hidden = shown > 0 || !items.length;
@@ -195,8 +287,16 @@
       if (course) url.searchParams.set("course", course); else url.searchParams.delete("course");
       history.replaceState(null, "", url);
     };
+    loadIndex().then(function (list) {
+      if (!list) return;  // no index (offline?): the form and course links still work as plain links
+      byslug = {};
+      list.forEach(function (e) { byslug[e.slug] = e; });
+      if (q.value) run();
+    });
+    q.setAttribute("aria-controls", "results");
     q.addEventListener("input", function () { busy(); run(); });
     $("#search-form").addEventListener("submit", function (e) {
+      if (!byslug) return;
       e.preventDefault(); busy(); run();
       var first = items.find(function (li) { return !li.hidden; });
       if (first && wordsOf(q.value).length) $("h3 a", first).focus();
@@ -206,47 +306,82 @@
       courseLinks.forEach(function (x) { if (x.dataset.course === c) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
       busy(); run();
     };
-    $("#widen-link").addEventListener("click", function (e) { e.preventDefault(); pickCourse(""); });
+    $("#widen-link").addEventListener("click", function (e) { if (byslug) { e.preventDefault(); pickCourse(""); } });
     courseLinks.forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        e.preventDefault();
-        course = a.dataset.course;
-        courseLinks.forEach(function (x) { if (x === a) x.setAttribute("aria-current", "true"); else x.removeAttribute("aria-current"); });
-        busy(); run();
-      });
+      a.addEventListener("click", function (e) { if (byslug) { e.preventDefault(); pickCourse(a.dataset.course); } });
     });
-    if (q.value) run();
   }
 
-  // ---- every other page: matching recipes drop down under the Search bar; Enter shows them all
+  // ---- every other page: a combobox. Matching recipes drop down under the Search bar; the arrows
+  // move through them while typing carries on; Enter opens the one picked, or shows every result.
   var suggest = $("#suggest");
-  if (suggest && q && !$(".home")) {
-    var rows = $$("li[data-search]", suggest), none = $(".none", suggest);
-    var visible = function () { return rows.filter(function (li) { return !li.hidden; }); };
-    var show = function () {
-      var words = wordsOf(q.value), shown = 0;
-      rows.forEach(function (li) {
-        var ok = words.length && shown < 8 && words.every(function (w) { return li.dataset.search.indexOf(w) !== -1; });
-        li.hidden = !ok;
-        if (ok) shown++;
-      });
-      none.hidden = !words.length || shown > 0;
-      suggest.hidden = !words.length;
+  if (suggest && q && q.dataset.index && !$(".home")) {
+    var icon = $("#suggest-icon"), active = -1, options = [], entries = null;
+    q.setAttribute("role", "combobox");
+    q.setAttribute("aria-autocomplete", "list");
+    q.setAttribute("aria-controls", "suggest");
+    q.setAttribute("aria-expanded", "false");
+    var close = function () {
+      suggest.hidden = true; active = -1;
+      q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant");
     };
-    q.addEventListener("input", function () { busy(); show(); });
+    var pick = function (i) {
+      active = i;
+      options.forEach(function (o, j) { o.classList.toggle("active", j === i); o.setAttribute("aria-selected", j === i ? "true" : "false"); });
+      if (i < 0) { q.removeAttribute("aria-activedescendant"); return; }
+      q.setAttribute("aria-activedescendant", options[i].id);
+      options[i].scrollIntoView({ block: "nearest" });
+    };
+    var option = function (href, title, small, i) {
+      var li = document.createElement("li");
+      li.setAttribute("role", "option"); li.id = "sg-" + i; li.dataset.href = href;
+      if (icon) li.appendChild(icon.content.firstElementChild.cloneNode(true));
+      var t = document.createElement("span"); t.textContent = title; li.appendChild(t);
+      if (small) { var s = document.createElement("small"); s.textContent = small; li.appendChild(s); }
+      return li;
+    };
+    var show = function () {
+      if (!entries) return;
+      var words = wordsOf(q.value);
+      if (words.join("").length < 2) { close(); return; }
+      var r = rank(entries, words);
+      var hits = entries.filter(function (e) { return r.scores[e.slug]; })
+        .sort(function (a, b) { return r.scores[b.slug] - r.scores[a.slug] || a.title.localeCompare(b.title); });
+      suggest.textContent = ""; options = [];
+      hits.slice(0, 8).forEach(function (e, i) { options.push(option("/r/" + encodeURIComponent(e.slug), e.title, e.course, i)); });
+      if (hits.length) {
+        var all = option("/?q=" + encodeURIComponent(q.value.trim()), hits.length > 8 ? "Show all " + hits.length + " recipes" : "Show them on the front page", "", options.length);
+        all.classList.add("all");
+        options.push(all);
+      }
+      options.forEach(function (o) { suggest.appendChild(o); });
+      if (!hits.length) {
+        var none = document.createElement("li");
+        none.className = "none"; none.setAttribute("role", "presentation");
+        none.textContent = "No recipe has that in it. Try one word, like an ingredient.";
+        suggest.appendChild(none);
+      }
+      suggest.hidden = false; q.setAttribute("aria-expanded", "true"); pick(-1);
+      announce(hits.length ? plural(hits.length) + (r.fuzzy ? " like that" : "") + ". Arrow down to choose." : "No recipe has that in it.");
+    };
+    var go = function (o) { location.href = o.dataset.href; };
+    q.addEventListener("focus", function () { loadIndex(); });
+    q.addEventListener("input", function () {
+      busy();
+      if (entries) show();
+      else loadIndex().then(function (list) { entries = list || []; show(); });
+    });
     q.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowDown" && visible().length) { e.preventDefault(); $("a", visible()[0]).focus(); }
-      if (e.key === "Escape") { suggest.hidden = true; }
+      var open = !suggest.hidden && options.length;
+      if (e.key === "ArrowDown" && open) { e.preventDefault(); pick(Math.min(active + 1, options.length - 1)); }
+      else if (e.key === "ArrowUp" && open) { e.preventDefault(); pick(active - 1); }
+      else if (e.key === "Enter" && open && active >= 0) { e.preventDefault(); go(options[active]); }
+      else if (e.key === "Escape" && !suggest.hidden) { e.preventDefault(); close(); }
+      else if (e.key === "Tab") close();
     });
-    suggest.addEventListener("keydown", function (e) {
-      var links = visible().map(function (li) { return $("a", li); }), i = links.indexOf(document.activeElement);
-      if (e.key === "Escape") { suggest.hidden = true; q.focus(); return; }
-      if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || i === -1) return;
-      e.preventDefault();
-      if (e.key === "ArrowUp" && i === 0) q.focus();
-      else if (links[i + (e.key === "ArrowDown" ? 1 : -1)]) links[i + (e.key === "ArrowDown" ? 1 : -1)].focus();
-    });
-    document.addEventListener("click", function (e) { if (!e.target.closest(".loc-field")) suggest.hidden = true; });
+    suggest.addEventListener("mousedown", function (e) { e.preventDefault(); });  // keep the caret in the field
+    suggest.addEventListener("click", function (e) { var o = e.target.closest("[role=option]"); if (o) go(o); });
+    document.addEventListener("click", function (e) { if (!e.target.closest(".loc-field")) close(); });
   }
 
   // ---- taskbar clock
@@ -295,19 +430,21 @@
     var first = steps.find(function (s) { return !s.classList.contains("done"); });
     steps.forEach(function (s) { s.classList.toggle("current", s === first && document.body.classList.contains("cooking")); });
   };
+  // The step's number is its done button (for keyboards and screen readers); a tap anywhere else on the
+  // step does the same, except on the timers and links inside it.
   steps.forEach(function (step, i) {
-    var isDone = state.steps.indexOf(i) !== -1;
+    var num = $(".num", step), isDone = state.steps.indexOf(i) !== -1;
     step.classList.toggle("done", isDone);
-    step.setAttribute("aria-pressed", isDone ? "true" : "false");
+    num.setAttribute("aria-pressed", isDone ? "true" : "false");
     var toggle = function () {
-      step.setAttribute("aria-pressed", step.classList.toggle("done") ? "true" : "false");
+      num.setAttribute("aria-pressed", step.classList.toggle("done") ? "true" : "false");
       state.steps = steps.map(function (s, j) { return s.classList.contains("done") ? j : -1; }).filter(function (j) { return j >= 0; });
       save(); markCurrent();
     };
-    step.addEventListener("click", function (e) { if (!e.target.closest("a, button")) toggle(); });
-    step.addEventListener("keydown", function (e) {
-      if (e.target !== step) return;  // Enter on a timer or a link inside the step is theirs
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    num.addEventListener("click", toggle);
+    step.addEventListener("click", function (e) {
+      if (e.target.closest("a, button") || String(window.getSelection() || "")) return;  // selecting text isn't a tap
+      toggle();
     });
   });
 
@@ -421,14 +558,28 @@
       .then(function (l) { lock = l; cookLabel("Cook mode: the screen stays on"); })
       .catch(function () { cookLabel("Cook mode: the screen may sleep"); });
   };
+  // While cooking, a bar above the taskbar keeps the way out, and the jumps between the lists, in reach.
+  var cookbar = $(".cookbar");
   cookBtns.forEach(function (cookBtn) { cookBtn.addEventListener("click", function () {
     var on = document.body.classList.toggle("cooking");
-    cookBtns.forEach(function (b) { b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    cookBtns.forEach(function (b) { if (b.hasAttribute("aria-pressed")) b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    if (cookbar) cookbar.hidden = !on;
     cookLabel("");
-    if (on) { wake(); $("#the-recipe").scrollIntoView(); }
-    else if (lock) { lock.release(); lock = null; }
     markCurrent();
+    if (on) { wake(); $("#the-recipe").scrollIntoView(); }
+    else {
+      if (lock) { lock.release(); lock = null; }
+      if (cookbar && cookbar.contains(cookBtn)) $(".navbar [data-action=cook]").focus();
+    }
   }); });
+  var nextLink = $("[data-next-step]");
+  if (nextLink) nextLink.addEventListener("click", function (e) {
+    var next = steps.find(function (s) { return !s.classList.contains("done"); });
+    if (!next) return;
+    e.preventDefault();
+    next.scrollIntoView({ block: "center" });
+    $(".num", next).focus({ preventScroll: true });
+  });
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") wake(); });
 
   $$("[data-action=print]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
