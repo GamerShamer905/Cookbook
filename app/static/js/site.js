@@ -31,6 +31,14 @@
     f.addEventListener("submit", function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   });
 
+  // ---- recipe editor: pasted Markdown carries its own title, so the Title box isn't needed then
+  var pasteBox = $("details.paste textarea[name=markdown]"), titleBox = $("form.editor input[name=title]");
+  if (pasteBox && titleBox) {
+    var titleNeeded = function () { titleBox.required = !pasteBox.value.trim(); };
+    pasteBox.addEventListener("input", titleNeeded);
+    titleNeeded();
+  }
+
   // ---- Start menu, and getting to the Search bar from anywhere ("/" or Start > Find)
   var startMenu = $("#start"), q = $("#q");
   var closeStart = function (refocus) {

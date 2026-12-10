@@ -222,6 +222,17 @@ def test_admin_login_and_edit(client):
     assert client.get("/r/toast").status_code == 404
 
 
+def test_admin_paste_markdown_with_empty_fields(client):
+    # The pasted Markdown carries the title; the form's own Title box comes in empty.
+    token = csrf(client, "/admin/login")
+    client.post("/admin/login", data={"password": "pw", "csrf": token})
+    token = csrf(client, "/admin/new")
+    r = client.post("/admin/new", data={"csrf": token, "markdown": RECIPE_MD, "title": "", "course": "Mains"})
+    assert r.status_code == 302
+    page = client.get("/r/lemon-drizzle-cake").get_data(as_text=True)
+    assert "Lemon Drizzle Cake" in page and "softened butter" in page
+
+
 def test_post_without_csrf_refused(client):
     assert client.post("/admin/login", data={"password": "pw"}).status_code == 400
 
