@@ -6,30 +6,62 @@
 {% block task_icon %}{{ icon("chef", 16) }}{% endblock %}
 {% block task %}Kitchen{% endblock %}
 {% block content %}
+{% set me = current_user() %}
 {% call window("Kitchen - Admin", "chef", id="admin", close=url_for('views.index'), heading="h1") %}
 <div class="toolbar" role="toolbar" aria-label="Admin tools">
-  <a class="btn" href="{{ url_for('admin.new') }}">{{ icon("doc", 16) }}New recipe</a>
+  {% if can("recipes") %}<a class="btn" href="{{ url_for('admin.new') }}">{{ icon("doc", 16) }}New recipe</a>{% endif %}
+  {% if can("admin") %}<a class="btn" href="{{ url_for('admin.users') }}">{{ icon("cook", 16) }}Users</a>{% endif %}
   <a class="btn" href="{{ url_for('views.index') }}">{{ icon("folder", 16) }}View site</a>
   {% if recipes %}<a class="btn" href="{{ url_for('admin.export_all') }}" download>{{ icon("doc", 16) }}Export all (.md)</a>{% endif %}
   <form method="post" action="{{ url_for('admin.logout') }}">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-    <button class="btn" type="submit">{{ icon("cook", 16) }}Log Off chef</button>
+    <button class="btn" type="submit">{{ icon("cook", 16) }}Log Off {{ me.username }}</button>
   </form>
 </div>
 
+{% if pending %}
+<fieldset class="pending">
+  <legend>Waiting for approval</legend>
+  <div class="field list-field">
+    <table class="details">
+      <thead><tr><th scope="col">Recipe</th><th scope="col" class="hide-sm">Added by</th><th scope="col" class="right">Approve</th></tr></thead>
+      <tbody>
+        {% for p in pending %}
+        <tr>
+          <td><a class="name" href="{{ url_for('views.recipe', slug=p.slug) }}">{{ icon("doc", 16) }}{{ p.title }}</a></td>
+          <td class="hide-sm">{{ p.author or 'chef' }}</td>
+          <td class="right">
+            {% if can_approve(p) %}<button class="btn" type="submit" form="ok-{{ p.id }}">Approve</button>
+            {% else %}<span class="muted">waits for the chef</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Open a recipe to read it first. To turn one down, open it, Edit, and delete it.</p>
+</fieldset>
+{% for p in pending if can_approve(p) %}
+<form id="ok-{{ p.id }}" method="post" action="{{ url_for('admin.approve', slug=p.slug) }}" hidden><input type="hidden" name="csrf" value="{{ csrf_token() }}"></form>
+{% endfor %}
+{% endif %}
+
+{% if can("chef") %}
 <form method="post" action="{{ url_for('admin.visibility') }}">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   <fieldset>
     <legend>Who can see the site</legend>
     <div class="radio-row">
       <label><input type="radio" name="private" value="0"{% if not private %} checked{% endif %}> Public: anyone</label>
-      <label><input type="radio" name="private" value="1"{% if private %} checked{% endif %}> Private: only you</label>
+      <label><input type="radio" name="private" value="1"{% if private %} checked{% endif %}> Private: only signed-in users</label>
       <button class="btn" type="submit">Apply</button>
     </div>
     <p class="hint">The site is <b>{{ 'private' if private else 'public' }}</b> right now.</p>
   </fieldset>
 </form>
+{% endif %}
 
+{% if can("admin") %}
 <form method="post" action="{{ url_for('admin.comments_switch') }}">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
   <fieldset>
@@ -61,6 +93,7 @@
     {% endif %}
   </fieldset>
 </form>
+{% endif %}
 {% for c in comments %}
 <form id="del-{{ c.id }}" method="post" action="{{ url_for('admin.delete_comment', comment_id=c.id) }}" data-confirm="Delete this comment from {{ c.name }}?" hidden>
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
@@ -73,19 +106,19 @@
     <tbody>
       {% for r in recipes %}
       <tr>
-        <td><a class="name" href="{{ url_for('admin.edit', slug=r.slug) }}">{{ icon("doc", 16) }}{{ r.title }}</a>{% if not r.cover %} <span class="muted">(no photo)</span>{% endif %}</td>
+        <td><a class="name" href="{{ url_for('admin.edit', slug=r.slug) if can_edit(r) else url_for('views.recipe', slug=r.slug) }}">{{ icon("doc", 16) }}{{ r.title }}</a>{% if not r.approved %} <span class="muted">(waiting for approval)</span>{% endif %}{% if not r.cover %} <span class="muted">(no photo)</span>{% endif %}</td>
         <td class="hide-sm">{{ r.course }}</td>
         <td class="right"><a href="{{ url_for('views.recipe', slug=r.slug) }}">view</a> · <a href="{{ url_for('admin.export', slug=r.slug) }}">.md</a></td>
       </tr>
       {% else %}
-      <tr><td colspan="3" class="muted">No recipes yet. <a href="{{ url_for('admin.new') }}">Add the first one</a>.</td></tr>
+      <tr><td colspan="3" class="muted">No recipes yet.{% if can("recipes") %} <a href="{{ url_for('admin.new') }}">Add the first one</a>.{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 <div class="status-bar">
   <span>{{ recipes|length }} recipe{{ '' if recipes|length == 1 else 's' }}</span>
-  <span>Signed in as chef</span>
+  <span>Signed in as {{ me.username }} · {{ me.role_name }}</span>
 </div>
 {% endcall %}
 {% endblock %}

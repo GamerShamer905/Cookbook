@@ -804,6 +804,23 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
 .cm-foot .hint { margin-right: auto; }
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .cm-admin { margin-top: 12px; }
+
+/* Users and approval (/admin/users, a user's Properties, the kitchen) */
+.pending .list-field { margin-top: 4px; }
+.pending .hint { margin-top: 8px; }
+.pending-note { flex-wrap: wrap; }
+.pending-note .btn { margin-left: auto; }
+.tip.invite { margin: 0 0 16px; }
+.tip.invite p { font: 400 16px/1.45 var(--read); margin-bottom: 10px; }
+.tip.invite input { width: 100%; font-family: var(--read); }
+#add-user { margin-top: 18px; }
+#add-user fieldset, .user-props fieldset { display: flex; flex-direction: column; gap: 12px; }
+.level-pick { display: grid; gap: 8px; }
+.level-pick label, label.check { display: flex; align-items: baseline; gap: 8px; cursor: pointer; flex-wrap: wrap; }
+.level-pick .hint { flex-basis: 100%; padding-left: 26px; }
+.user-account { margin-top: 18px; }
+.user-account form { display: contents; }
+.user-account .hint { margin-top: 8px; }
 @media (max-width: 560px) {
   .cm-row { grid-template-columns: 1fr; gap: 4px; }
   .cm-row > span { padding-top: 0; }
@@ -811,3 +828,63 @@ body.cooking .recipe-card { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr)
 }
 @media (pointer: coarse) { .cm-form .btn, .cm-head .btn, .cm-row input { min-height: 40px; } }
 @media print { .comments { display: none; } }
+
+/* ---- Pantry Island: the secret game. It takes the whole screen like a console switching on:
+   a white line opens out into the picture, and shrinks back to a dot when you leave. */
+html.island-open, html.island-open body { overflow: hidden; }
+.island { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: #000; color: #fcecb0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.island:focus { outline: none; }
+.isl-screen { position: relative; line-height: 0; }
+.isl-screen canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #0c0b14; }
+/* Scanlines, faint: one dark line every third pixel row of the screen. */
+.isl-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.16) 2px 3px); }
+.island.on .isl-screen { animation: isl-on 620ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.island.off { animation: isl-fade 460ms steps(1, end) both; }
+.island.off .isl-screen { animation: isl-off 420ms cubic-bezier(0.6, 0, 0.8, 0.4) both; }
+.island.off .isl-pad, .island.off .isl-leave { visibility: hidden; }
+@keyframes isl-on {
+  0% { transform: scale(0.004, 0.004); filter: brightness(6); }
+  30% { transform: scale(1, 0.006); filter: brightness(6); }
+  60% { transform: scale(1, 1.04); filter: brightness(1.6); }
+  100% { transform: none; filter: none; }
+}
+@keyframes isl-off {
+  0% { transform: none; filter: none; }
+  45% { transform: scale(1, 0.006); filter: brightness(5); }
+  100% { transform: scale(0, 0.006); filter: brightness(5); }
+}
+@keyframes isl-fade { to { background: transparent; } }
+.isl-leave { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 6px 12px; border: 2px solid #5c5868; background: #141a3c; color: #fcecb0; font: 400 16px/1 var(--pixel); cursor: pointer; }
+.isl-leave:hover { background: #4c2470; }
+.isl-leave:focus-visible { outline: 2px solid #f8d038; outline-offset: 2px; }
+.isl-leave::before { content: "Esc "; color: #8cd0f8; }
+
+/* The touch pad: only on touch screens. Under the picture when upright, over its edges when sideways. */
+.isl-pad { display: none; }
+@media (pointer: coarse) {
+  .isl-leave::before { content: none; }
+  .isl-pad { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: min(100%, 520px); padding: 0 max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom)); }
+  .isl-dpad { position: relative; width: 126px; height: 126px; flex: none; touch-action: none; }
+  .isl-dpad span { position: absolute; width: 42px; height: 42px; background: #1c2858; border: 2px solid #5c5868; }
+  .isl-dpad span::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border: 8px solid transparent; }
+  .isl-dpad [data-d=up] { left: 42px; top: 0; } .isl-dpad [data-d=up]::after { border-bottom-color: #fcecb0; margin-top: 7px; }
+  .isl-dpad [data-d=down] { left: 42px; bottom: 0; } .isl-dpad [data-d=down]::after { border-top-color: #fcecb0; margin-bottom: 7px; }
+  .isl-dpad [data-d=left] { left: 0; top: 42px; } .isl-dpad [data-d=left]::after { border-right-color: #fcecb0; margin-left: 7px; }
+  .isl-dpad [data-d=right] { right: 0; top: 42px; } .isl-dpad [data-d=right]::after { border-left-color: #fcecb0; margin-right: 7px; }
+  .isl-dpad span.on, .isl-pad button.on { background: #4c2470; border-color: #f8d038; }
+  .isl-mid { display: flex; flex-direction: column; gap: 10px; }
+  .isl-mid button { min-width: 60px; min-height: 30px; padding: 4px 8px; border: 2px solid #5c5868; background: #141a3c; color: #bcbcc4; font: 400 13px/1 var(--pixel); }
+  .isl-ab { display: flex; gap: 10px; align-items: flex-end; flex: none; }
+  .isl-ab button { width: 58px; height: 58px; border: 2px solid #8c1c18; background: #e03c28; color: #fcecb0; font: 400 24px/1 var(--pixel); }
+  .isl-ab [data-k=b] { margin-bottom: 28px; background: #c88c18; border-color: #4c2c18; }
+}
+.isl-turn { display: none; margin: 0; font: 400 14px/1.3 var(--pixel); color: #8cd0f8; }
+@media (pointer: coarse) and (orientation: portrait) { .isl-turn { display: block; } }
+@media (pointer: coarse) and (orientation: landscape) {
+  .isl-pad { position: absolute; inset: auto 0 0 0; width: 100%; padding-bottom: max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
+  .isl-pad > * { pointer-events: auto; opacity: 0.78; }
+  .isl-mid { flex-direction: row; align-self: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .island.on .isl-screen, .island.off, .island.off .isl-screen { animation: none; }
+}

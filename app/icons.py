@@ -17,6 +17,25 @@ PALETTE = {
 
 ICONS = {
     # The Start button: a red cookbook with a fork on the cover.
+    # Pantry Island, the secret game: a palm on a sandbar in the sea.
+    "island": [
+        "................",
+        "....EE...EEE....",
+        "..EEEEE.EEEEEE..",
+        ".EE...EEEE...EE.",
+        ".E...E.OO.E...E.",
+        "....E..O...E....",
+        "........O.......",
+        "........O.......",
+        "........O.......",
+        ".......O........",
+        ".......O........",
+        ".....LLOLLL.....",
+        "...LLLLLLLLLL...",
+        "BBBdddddddddddBB",
+        "BBBBBBBBBBBBBBBB",
+        "BNBBBBBNBBBBBBNB",
+    ],
     # Kitchen timer: a red-belled alarm clock.
     "timer": [
         ".RR..........RR.",

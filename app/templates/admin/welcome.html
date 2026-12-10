@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_win.html" import window %}
+{% block title %}Welcome · {{ site_title }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block task_icon %}{{ icon("key", 16) }}{% endblock %}
+{% block task %}Set Password{% endblock %}
+{% block content %}
+{% call window("Set Password", "key", id="welcome", cls="dialog", heading="p", close=url_for('views.index')) %}
+  {{ icon("chef", 40, cls="big") }}
+  <div>
+    <h1>Welcome, {{ user.username }}</h1>
+    <p class="msg">Pick a password for the kitchen. You'll log on with <b>{{ user.username }}</b> or your email, and this password.</p>
+    <form method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="text" name="username" value="{{ user.username }}" autocomplete="username" hidden>
+      <label class="row"><span>Password:</span><input type="password" name="password" autocomplete="new-password" minlength="{{ minimum }}" maxlength="200" autofocus required aria-describedby="pw-hint{% if error %} pw-error{% endif %}"{% if error %} aria-invalid="true"{% endif %}></label>
+      <label class="row"><span>Again:</span><input type="password" name="confirm" autocomplete="new-password" minlength="{{ minimum }}" maxlength="200" required></label>
+      <p class="hint" id="pw-hint">At least {{ minimum }} characters. A few words strung together is easy to remember.</p>
+      {% if error %}<p class="error" id="pw-error" role="alert">{{ error }}</p>{% endif %}
+      <div class="btn-row end">
+        <button class="btn default" type="submit">OK</button>
+        <a class="btn" href="{{ url_for('views.index') }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+{% endcall %}
+{% endblock %}

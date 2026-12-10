@@ -1,4 +1,12 @@
-"""The lock (an optional code for the whole site), private mode, the admin login, CSRF and login throttling."""
+"""The lock (an optional code for the whole site), private mode, sign-in and levels, CSRF and login throttling.
+
+Who can sign in:
+- the chef, the site's owner, with ADMIN_PASSWORD. Not in the database, so nobody can change them.
+- extra users the chef (or an administrator) adds in /admin/users, each at one level:
+  access (sign in and see the site, even while it's private), recipes (also add recipes and edit
+  their own) or admin (all recipes, comments and the other users, but never the chef).
+Every protected view checks the level with @need(...) on the server; templates only hide buttons.
+"""
 
 import hmac
 import secrets
@@ -6,28 +14,92 @@ import time
 from collections import defaultdict, deque
 from functools import wraps
 
-from flask import abort, current_app, redirect, request, session, url_for
+from flask import abort, current_app, g, redirect, request, session, url_for
 
 from . import db
 
-OPEN_ENDPOINTS = {"static", "views.unlock", "views.healthz", "views.icon_sprite", "admin.login"}
+OPEN_ENDPOINTS = {"static", "views.unlock", "views.healthz", "views.icon_sprite", "admin.login", "admin.welcome"}
+
+LEVELS = {"access": 1, "recipes": 2, "admin": 3, "chef": 4}
+ROLE_NAMES = {"access": "Access", "recipes": "Recipe adding", "admin": "Administrator", "chef": "Chef (owner)"}
+CHEF = "chef"
 
 
 def same(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode(), b.encode())
 
 
+def current_user() -> dict | None:
+    """Whoever is signed in: {id, username, role, level}; id is None for the chef. Looked up once per
+    request, so a user who is removed, disabled or given a new password is signed out at once."""
+    if "user" in g:
+        return g.user
+    user = None
+    if current_app.config["ADMIN_PASSWORD"]:
+        if session.get("admin"):
+            user = {"id": None, "username": CHEF, "role": "chef", "auto_approve": True}
+        elif session.get("uid"):
+            row = db.get_user(session["uid"])
+            if row and row["active"] and row["has_password"] and row["session_gen"] == session.get("gen"):
+                user = {"id": row["id"], "username": row["username"], "role": row["role"],
+                        "auto_approve": bool(row["auto_approve"])}
+    if user:
+        user["level"] = LEVELS[user["role"]]
+        user["role_name"] = ROLE_NAMES[user["role"]]
+    g.user = user
+    return user
+
+
+def can(role: str) -> bool:
+    """Is someone signed in at this level or higher?"""
+    user = current_user()
+    return bool(user) and user["level"] >= LEVELS[role]
+
+
 def is_admin() -> bool:
-    return bool(session.get("admin")) and bool(current_app.config["ADMIN_PASSWORD"])
+    """Signed in at all (any level). Kept under its old name for the templates and caching."""
+    return current_user() is not None
+
+
+def can_edit(recipe) -> bool:
+    """Administrators and the chef edit any recipe; recipe adders only the ones they added."""
+    user = current_user()
+    if not user:
+        return False
+    if user["level"] >= LEVELS["admin"]:
+        return True
+    return user["role"] == "recipes" and recipe.get("created_by") is not None and recipe["created_by"] == user["id"]
+
+
+def needs_approval() -> bool:
+    """Do the signed-in user's new recipes (and edits) wait for an administrator? Everyone's but the
+    chef's do, unless their account is set to publish without approval."""
+    user = current_user()
+    if not user or user["role"] == "chef":
+        return False
+    return not user["auto_approve"]
+
+
+def can_approve(recipe) -> bool:
+    """Administrators approve other people's recipes; only the chef approves an administrator's own."""
+    user = current_user()
+    if not user or user["level"] < LEVELS["admin"]:
+        return False
+    return user["role"] == "chef" or recipe.get("created_by") != user["id"]
+
+
+def can_see(recipe) -> bool:
+    """A live recipe, or one waiting that this user added or may approve."""
+    return bool(recipe["approved"]) or can_edit(recipe) or can("admin")
 
 
 def is_private() -> bool:
-    """Private mode, switched in /admin: only the signed-in admin sees the site."""
+    """Private mode, switched in /admin: only signed-in users see the site."""
     return db.get_setting("private") == "1"
 
 
 def is_unlocked() -> bool:
-    if is_admin():
+    if current_user():
         return True
     if is_private():
         return False
@@ -46,16 +118,26 @@ def csrf_token() -> str:
     return session["csrf"]
 
 
-def admin_required(view):
-    @wraps(view)
-    def wrapper(*args, **kwargs):
-        if not current_app.config["ADMIN_PASSWORD"]:
-            abort(404)
-        if not is_admin():
-            return redirect(url_for("admin.login", next=request.full_path))
-        return view(*args, **kwargs)
+def need(role: str):
+    """Only for users at this level or higher: others are sent to sign in, or refused (403)."""
 
-    return wrapper
+    def deco(view):
+        @wraps(view)
+        def wrapper(*args, **kwargs):
+            if not current_app.config["ADMIN_PASSWORD"]:
+                abort(404)
+            if not current_user():
+                return redirect(url_for("admin.login", next=request.full_path.rstrip("?")))
+            if not can(role):
+                abort(403)
+            return view(*args, **kwargs)
+
+        return wrapper
+
+    return deco
+
+
+admin_required = need("access")
 
 
 # ---- a small per-IP throttle for the password forms ----
@@ -76,7 +158,8 @@ def record_failure(key: str):
 
 
 def init_app(app):
-    app.jinja_env.globals.update(csrf_token=csrf_token, is_admin=is_admin)
+    app.jinja_env.globals.update(csrf_token=csrf_token, is_admin=is_admin, current_user=current_user,
+                                 can=can, can_edit=can_edit, can_approve=can_approve, role_names=ROLE_NAMES)
 
     @app.before_request
     def guard():

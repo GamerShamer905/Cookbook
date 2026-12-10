@@ -49,10 +49,13 @@
             <li><a href="{{ url_for('views.desktop') }}#sweeper" data-open="sweeper">{{ icon("chilli", 28) }}<span>Chilli Sweeper</span></a></li>
             <li><a href="{{ url_for('views.desktop') }}#snake" data-open="snake">{{ icon("noodles", 28) }}<span>Noodle Snake</span></a></li>
             <li><a href="{{ url_for('views.desktop') }}#news" data-open="news">{{ icon("news", 28) }}<span>Food <u>N</u>ews</span></a></li>
+            {#- Pantry Island is a secret: reload any page five times in a row. Once found, it stays here. #}
+            <li id="island-item" data-src="{{ url_for('static', filename='js/island.js') }}" hidden><button type="button">{{ icon("island", 28) }}<span>Pantry Island</span></button></li>
             <li class="sep" role="separator"></li>
-            {% if is_admin() %}
+            {% set me = current_user() %}
+            {% if me %}
             <li><a href="{{ url_for('admin.home') }}">{{ icon("chef", 28) }}<span><u>A</u>dmin</span></a></li>
-            <li><form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">{{ icon("cook", 28) }}<span>Log Off chef...</span></button></form></li>
+            <li><form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit">{{ icon("cook", 28) }}<span>Log Off {{ me.username }}...</span></button></form></li>
             {% else %}
             <li><a href="{{ url_for('admin.login') }}" rel="nofollow">{{ icon("chef", 28) }}<span>Switch to <u>c</u>hef...</span></a></li>
             {% endif %}
@@ -85,8 +88,8 @@
 
     <div class="tray">
       <button type="button" class="tray-btn theme-toggle" aria-label="Dark mode" title="Dark mode">{{ icon("contrast", 20) }}</button>
-      {% if is_admin() %}
-      <a class="tray-btn" href="{{ url_for('admin.home') }}" title="Signed in as chef">{{ icon("chef", 20) }}<span>chef</span></a>
+      {% if current_user() %}
+      <a class="tray-btn" href="{{ url_for('admin.home') }}" title="Signed in as {{ current_user().username }}">{{ icon("chef", 20) }}<span>{{ current_user().username }}</span></a>
       {% else %}
       <a class="tray-btn" href="{{ url_for('admin.login') }}" rel="nofollow" title="Switch user to chef">{{ icon("cook", 20) }}<span>cook</span></a>
       {% endif %}

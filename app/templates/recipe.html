@@ -14,7 +14,7 @@
   <button class="nb nb-wide" type="button" data-action="print">{{ icon("print", 24) }}<span>Print</span></button>
   <button class="nb" type="button" data-action="units" aria-pressed="false" hidden>{{ icon("thermo", 24) }}<span>°F</span></button>
   <a class="nb nb-wide" href="{{ url_for('exports.recipe_md', slug=r.slug) }}" download title="Save this recipe as a Markdown file">{{ icon("floppy", 24) }}<span>Save .md</span></a>
-  {% if is_admin() %}<a class="nb" href="{{ url_for('admin.edit', slug=r.slug) }}">{{ icon("pencil", 24) }}<span>Edit</span></a>{% endif %}
+  {% if can_edit(r) %}<a class="nb" href="{{ url_for('admin.edit', slug=r.slug) }}">{{ icon("pencil", 24) }}<span>Edit</span></a>{% endif %}
 {% endset %}
 {% set status %}
   <span>Recipe No. {{ r.number }}</span>
@@ -24,6 +24,13 @@
 {% call browser(r.title ~ " - " ~ site_title, "doc", tools=tools, status=status, md_url=url_for('exports.recipe_md', slug=r.slug), recipe=True) %}
 <svg class="sprites" width="0" height="0" aria-hidden="true" focusable="false">{{ icon_symbol("timer") }}</svg>
 <article class="page" data-slug="{{ r.slug }}" id="recipe-article">
+  {% if not r.approved %}
+  <form class="cm-note pending-note" method="post" action="{{ url_for('admin.approve', slug=r.slug) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="recipe">
+    {{ icon("info", 16) }}<span>Waiting for approval. Only whoever added it and the administrators can see it.</span>
+    {% if can_approve(r) %}<button class="btn" type="submit">Approve</button>{% endif %}
+  </form>
+  {% endif %}
   <div class="recipe-top{% if not r.cover %} no-photo{% endif %}">
     <div>
       <h1>{{ r.title }}</h1>
@@ -107,7 +114,7 @@
       <li class="cm" id="c{{ c.id }}">
         <div class="cm-head">
           <b class="cm-name">{{ c.name }}</b><span class="cm-when">{{ c.when }}</span>
-          {% if is_admin() %}
+          {% if can("admin") %}
           <form method="post" action="{{ url_for('admin.delete_comment', comment_id=c.id) }}" data-confirm="Delete this comment from {{ c.name }}?">
             <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="recipe">
             <button class="btn" type="submit">Delete</button>

@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "cooking-recipe": {
+      "commit": "931184f93d78d90841bc66971fde8cc00539e027",
+      "computedHash": "42bade16b9923e3596563db25ab49365ad7a098f2a932795e312ce6c7382136e",
+      "skillPath": "plugins/bytesagain1--chefpad/skills/cooking-recipe/SKILL.md",
+      "source": "dvcrn/openclaw-skills-marketplace",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_win.html" import window %}
+{% block title %}{{ u.username }} · Users · Admin{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block task_icon %}{{ icon("cook", 16) }}{% endblock %}
+{% block task %}{{ u.username }} Properties{% endblock %}
+{% block content %}
+{% call window(u.username ~ " Properties", "cook", id="user-props", cls="dialog", heading="p", close=url_for('admin.users')) %}
+  {{ icon("cook", 40, cls="big") }}
+  <div>
+    <h1>{{ u.username }}</h1>
+    <p class="msg">{{ u.email }} ·
+      {% if not u.active %}switched off
+      {%- elif u.has_password %}active
+      {%- elif u.invite_expires and u.invite_expires > now_iso %}invited, the link runs out {{ u.invite_expires[:10] }}
+      {%- else %}the invite link ran out{% endif %}</p>
+
+    <form method="post" action="{{ url_for('admin.user_settings', user_id=u.id) }}" class="user-props">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <fieldset>
+        <legend>What they can do</legend>
+        <div class="level-pick">
+          <label><input type="radio" name="role" value="access"{% if u.role == 'access' %} checked{% endif %}> <b>Access</b><span class="hint">Log on and see the site, even while it's private. Can't change anything.</span></label>
+          <label><input type="radio" name="role" value="recipes"{% if u.role == 'recipes' %} checked{% endif %}> <b>Recipe adding</b><span class="hint">Also add recipes, and edit or delete the ones they added.</span></label>
+          <label><input type="radio" name="role" value="admin"{% if u.role == 'admin' %} checked{% endif %}> <b>Administrator</b><span class="hint">Also edit every recipe, approve recipes, run comments and manage users. Never the chef.</span></label>
+        </div>
+      </fieldset>
+      <label class="check"><input type="checkbox" name="auto_approve" value="1"{% if u.auto_approve %} checked{% endif %}> Their recipes go on the site at once, without approval</label>
+      <div class="btn-row end">
+        <button class="btn default" type="submit">OK</button>
+        <a class="btn" href="{{ url_for('admin.users') }}">Cancel</a>
+      </div>
+    </form>
+
+    <fieldset class="user-account">
+      <legend>Account</legend>
+      <div class="btn-row">
+        <form method="post" action="{{ url_for('admin.user_active', user_id=u.id) }}"{% if u.active %} data-confirm="Switch off {{ u.username }}? They're signed out and can't log on until you switch them back on."{% endif %}>
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="active" value="{{ 0 if u.active else 1 }}">
+          <button class="btn" type="submit">{{ 'Switch off' if u.active else 'Switch on' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.user_link', user_id=u.id) }}" data-confirm="Make a new link for {{ u.username }}? Their password stops working until they use it.">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">{{ icon("key", 16) }}New password link</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.user_remove', user_id=u.id) }}" data-confirm="Remove {{ u.username }} for good? The recipes they added stay.">
+          <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+          <button class="btn" type="submit">{{ icon("error", 16) }}Remove</button>
+        </form>
+      </div>
+      <p class="hint">A new link is for a lost password, or an invite that ran out.</p>
+    </fieldset>
+  </div>
+{% endcall %}
+{% endblock %}

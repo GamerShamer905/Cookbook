@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% from "_win.html" import window %}
+{% block title %}Users · Admin{% endblock %}
+{% block body_class %}admin{% endblock %}
+{% block main_class %}mid{% endblock %}
+{% block task_icon %}{{ icon("cook", 16) }}{% endblock %}
+{% block task %}Users{% endblock %}
+{% block content %}
+{% set me = current_user() %}
+{% call window("Users - Admin", "cook", id="users", close=url_for('admin.home'), heading="h1") %}
+<div class="toolbar" role="toolbar" aria-label="User tools">
+  <a class="btn" href="{{ url_for('admin.home') }}">{{ icon("chef", 16) }}Back to kitchen</a>
+  <a class="btn" href="#add-user">{{ icon("doc", 16) }}Add a user</a>
+</div>
+
+{% if link %}
+<div class="tip invite" role="status">
+  {{ icon("key", 32) }}
+  <div>
+    <p><b>{{ 'New link for' if link.reset else 'Added' }} {{ link.user.username }}.</b>
+      Send them this link; it's the only time it's shown. It works once, for {{ invite_days }} days, and lets them pick their own password.{% if link.reset %} Their old password has stopped working.{% endif %}</p>
+    <label class="lbl"><span>Link:</span><input type="text" value="{{ link.url }}" readonly spellcheck="false" aria-label="Link for {{ link.user.username }}"></label>
+  </div>
+</div>
+{% endif %}
+
+<div class="field list-field">
+  <table class="details users">
+    <thead><tr>
+      <th scope="col">User name</th><th scope="col" class="hide-sm">Email</th><th scope="col">Level</th>
+      <th scope="col" class="hide-sm">Recipes</th><th scope="col" class="hide-sm">Status</th><th scope="col" class="right"><span class="sr-only">Change</span></th>
+    </tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="name">{{ icon("chef", 16) }}chef</span>{% if me.role == "chef" %} <span class="muted">(you)</span>{% endif %}</td>
+        <td class="hide-sm muted">the owner</td>
+        <td>{{ role_names.chef }}</td>
+        <td class="hide-sm">Go on at once</td>
+        <td class="hide-sm">Active</td>
+        <td class="right muted">Can't be changed</td>
+      </tr>
+      {% for u in users %}
+      <tr>
+        <td><span class="name">{{ icon("cook", 16) }}{{ u.username }}</span>{% if u.id == me.id %} <span class="muted">(you)</span>{% endif %}</td>
+        <td class="hide-sm">{{ u.email }}</td>
+        <td>{{ role_names[u.role] }}</td>
+        <td class="hide-sm">{{ 'Go on at once' if u.auto_approve else 'Wait for approval' }}</td>
+        <td class="hide-sm">
+          {%- if not u.active %}Switched off
+          {%- elif u.has_password %}Active
+          {%- elif u.invite_expires and u.invite_expires > now_iso %}Invited
+          {%- else %}Link ran out{% endif -%}
+        </td>
+        <td class="right">{% if u.id != me.id %}<a class="btn" href="{{ url_for('admin.user', user_id=u.id) }}">Properties...</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<form method="post" action="{{ url_for('admin.users') }}" id="add-user">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <fieldset>
+    <legend>Add a user</legend>
+    <div class="grid-2">
+      <label class="lbl"><span>User name:</span><input name="username" value="{{ form.username if form else '' }}" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
+      <label class="lbl"><span>Email:</span><input type="email" name="email" value="{{ form.email if form else '' }}" autocomplete="off" maxlength="254" required></label>
+    </div>
+    {% set picked = form.role if form and form.role else 'access' %}
+    <div class="level-pick" role="radiogroup" aria-label="What they can do">
+      <label><input type="radio" name="role" value="access"{% if picked == 'access' %} checked{% endif %}> <b>Access</b><span class="hint">Log on and see the site, even while it's private. Can't change anything.</span></label>
+      <label><input type="radio" name="role" value="recipes"{% if picked == 'recipes' %} checked{% endif %}> <b>Recipe adding</b><span class="hint">Also add recipes, and edit or delete the ones they added.</span></label>
+      <label><input type="radio" name="role" value="admin"{% if picked == 'admin' %} checked{% endif %}> <b>Administrator</b><span class="hint">Also edit every recipe, approve recipes, run comments and manage users. Never the chef.</span></label>
+    </div>
+    <label class="check"><input type="checkbox" name="auto_approve" value="1"{% if form and form.auto_approve == '1' %} checked{% endif %}> Their recipes go on the site at once, without approval</label>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <p class="hint">They get a one-time link to pick their own password. It works for {{ invite_days }} days.</p>
+    <div class="btn-row end"><button class="btn default" type="submit">Add user</button></div>
+  </fieldset>
+</form>
+<div class="status-bar">
+  <span>{{ users|length + 1 }} user{{ '' if users|length == 0 else 's' }}, chef included</span>
+  <span>Signed in as {{ me.username }} · {{ me.role_name }}</span>
+</div>
+{% endcall %}
+{% endblock %}

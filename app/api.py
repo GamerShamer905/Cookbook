@@ -1,4 +1,5 @@
 """The import API, for scripts/import_recipe.py. Every call needs "Authorization: Bearer <API_TOKEN>".
+The token is the chef's: recipes it sends are live at once, and it sees those waiting for approval too.
 
 POST   /api/recipes          multipart: recipe=<markdown text or file>, photos=<files...>
                              Creates the recipe, or replaces the one with the same title.
@@ -34,15 +35,15 @@ def nf(_e):
 @bp.get("/recipes")
 def listing():
     return jsonify([
-        {"title": r["title"], "slug": r["slug"], "course": r["course"],
+        {"title": r["title"], "slug": r["slug"], "course": r["course"], "approved": bool(r["approved"]),
          "url": url_for("views.recipe", slug=r["slug"], _external=True)}
-        for r in db.all_recipes()
+        for r in db.all_recipes(pending=True)
     ])
 
 
 @bp.get("/recipes/<slug>")
 def one(slug):
-    r = db.get_recipe(slug)
+    r = db.get_recipe(slug, pending=True)
     if r is None:
         abort(404)
     return Response(text.to_markdown(r), mimetype="text/markdown")
@@ -70,7 +71,7 @@ def upsert():
         db.delete_files(saved)
         return jsonify(error="some photos were refused", details=errors), 400
 
-    existing = next((r for r in db.all_recipes() if r["title"].lower() == fields["title"].lower()), None)
+    existing = next((r for r in db.all_recipes(pending=True) if r["title"].lower() == fields["title"].lower()), None)
     try:
         if existing:
             made = db.update_recipe(existing["id"], fields)
@@ -91,7 +92,7 @@ def upsert():
 
 @bp.delete("/recipes/<slug>")
 def remove(slug):
-    r = db.get_recipe(slug)
+    r = db.get_recipe(slug, pending=True)
     if r is None:
         abort(404)
     db.delete_files(db.delete_recipe(r["id"]))

@@ -151,3 +151,19 @@ Do:
 - Do size controls for fingers on touch screens (about 40px), keep phones to one column, and follow the device's light or dark setting.
 - Do keep motion to the set in the full text (window zoom, menu slide, a quick page crossfade, Start unroll, ticker crawl), all calmed under reduced motion.
 Full: .impeccable/design-full.md (read a section when you need its detail)
+
+## Pantry Island (the secret game)
+
+Reload any page five times in a row (each within 20 seconds; counted in `site.js`) and `app/static/js/island.js` loads (it pulls in the five challenges from `island-games.js`): a full-screen console game, five original food-themed challenges in retro styles (run and gun, vertical shooter, brick breaker, road-and-river crossing, maze chase) around an island hub. Once found, it gets a Start menu entry.
+
+It is the one place the Win98 rules do not apply, on purpose: it is a different machine switching on. Inside the overlay:
+- Everything is drawn on a 320x180 canvas, scaled by whole numbers from 2x up, `image-rendering: pixelated`, with faint scanlines.
+- Its own two bitmap fonts (5x7 for words, 3x5 for small print, in `island.js`), never Pixelify or Atkinson on the canvas. Titles use banded lettering with a double outline and a drop. Key names follow the device: Z/X on a keyboard, A/B on the touch pad.
+- Its own console palette (the `C` table in `island.js`), built as light-to-dark ramps for shading; the site's Win98 colours stay outside.
+- The art is detailed, not flat: sprites carry a 1px ink outline and two or three shades, things cast soft shadows, backgrounds are dithered and layered for parallax, and the island's ground is painted pixel by pixel (grass, sand, a raised earth edge, a sea that deepens away from shore, moving foam). Interface panels are framed (ink rim, cream bevel, navy, wood or plum field) and keys show as keycaps.
+- Motion: the CRT power-on (a white line opening into the picture) when it opens, the reverse when it closes; reduced motion skips both. Scenes change with a pixel-bar curtain, not a cross-fade.
+- Smoothness comes first: the clock snaps to the screen's refresh rate, game pixels are whole device pixels, and moving sprites are built from one rounded position. Nothing may wobble by a pixel unless it means to.
+- Impact (the `juice()` kit in `island-games.js`): freeze frames scaled to the size of the hit (1 to 4 frames for small hits, 14 or more for big moments), a short directional kick of the camera, shakes only for big events, score pops that leap and settle, debris with weight that bounces and rests, and sound effects whose pitch climbs with a combo. Reduced motion drops kicks and shakes and caps flashes at a quarter strength.
+- Light (the `light` map in `island-games.js`): each challenge has a mood (late sun in the jungle, a storm with lightning, a fire-lit oven, a lantern-lit night market, a lamp-lit pantry). A smooth half-resolution light map multiplies over the world, with an additive bloom for anything past full brightness. It is never dithered, because a dither under a moving light crawls. What the player steers and what glows on its own (the spatula, the meatball, shots, sparks, embers) is drawn over the light, so it never washes out; the HUD is never lit.
+- The touch pad (coarse pointers only) sits under the picture upright and over its edges sideways; square, unrounded buttons.
+Progress lives in localStorage (`cookbook:island`).

@@ -52,6 +52,12 @@ def app(tmp_path):
                        "API_TOKEN": "tok", "SITE_PASSWORD": "", "NEWS_URL": ""})
 
 
+@pytest.fixture(autouse=True)
+def fresh_throttle():
+    from app import security
+    security._attempts.clear()  # failed logins in one test mustn't lock out the next
+
+
 @pytest.fixture
 def client(app):
     return app.test_client()
@@ -535,3 +541,188 @@ def test_icons_come_from_one_cached_sprite(client, app):
     assert r.headers["Cache-Control"] == "public, max-age=31536000, immutable"
     app.config["SITE_PASSWORD"] = "secret"
     assert app.test_client().get(m.group(1)).status_code == 200  # the unlock page needs its icons too
+
+
+# ---- extra users, levels and approval
+
+def add_user(client, name, role, auto_approve=False):
+    """Signed in as chef or an administrator: adds a user and returns their invite path."""
+    data = {"csrf": csrf(client, "/admin/users"), "username": name, "email": f"{name}@example.com", "role": role}
+    if auto_approve:
+        data["auto_approve"] = "1"
+    r = client.post("/admin/users", data=data)
+    assert r.status_code == 201, r.get_data(as_text=True)
+    return re.search(r'value="http://localhost(/admin/welcome/[^"]+)"', r.get_data(as_text=True)).group(1)
+
+
+def accept(app, link, password="a long enough password"):
+    """A new user opens their link, picks a password and is signed in."""
+    c = app.test_client()
+    tok = csrf(c, link)
+    r = c.post(link, data={"csrf": tok, "password": password, "confirm": password})
+    assert r.status_code == 302
+    return c
+
+
+def user_login(app, name, password="a long enough password"):
+    c = app.test_client()
+    tok = csrf(c, "/admin/login")
+    return c, c.post("/admin/login", data={"csrf": tok, "username": name, "password": password})
+
+
+def user_id(app, name):
+    with app.app_context():
+        from app import db
+        return db.find_login(name)["id"]
+
+
+def new_recipe(client, title):
+    return client.post("/admin/new", data={"csrf": csrf(client, "/admin/new"), "title": title,
+                                           "course": "Mains", "ingredients": "1 egg", "method": "Cook it."})
+
+
+def test_invite_link_sets_password_once(client, app):
+    login(client)
+    link = add_user(client, "sam", "access")
+    c = accept(app, link)
+    assert ">sam</span>" in c.get("/").get_data(as_text=True)
+    assert app.test_client().get(link).status_code == 404  # used up
+    short = app.test_client()
+    r = short.post(add_user(client, "pat", "access"), data={"csrf": "x", "password": "short", "confirm": "short"})
+    assert r.status_code == 400  # wrong csrf
+    _, r = user_login(app, "sam")
+    assert r.status_code == 302
+    _, r = user_login(app, "sam@example.com")  # email works as the user name
+    assert r.status_code == 302
+
+
+def test_login_errors_do_not_say_which_users_exist(client, app):
+    login(client)
+    accept(app, add_user(client, "sam", "access"))
+    _, wrong_pw = user_login(app, "sam", "not the password")
+    _, nobody = user_login(app, "nobody", "not the password")
+    assert wrong_pw.status_code == nobody.status_code == 401
+    assert "Wrong user name or password." in wrong_pw.get_data(as_text=True)
+    assert "Wrong user name or password." in nobody.get_data(as_text=True)
+
+
+def test_levels_are_checked_on_the_server(client, app):
+    login(client)
+    viewer = accept(app, add_user(client, "viewer", "access"))
+    cook = accept(app, add_user(client, "cook2", "recipes", auto_approve=True))
+    boss = accept(app, add_user(client, "boss", "admin"))
+    new_recipe(client, "Chef Soup")
+
+    # access: sees the kitchen, can't add, edit, moderate or manage users
+    assert viewer.get("/admin/").status_code == 200
+    assert viewer.get("/admin/new").status_code == 403
+    assert viewer.get("/admin/edit/chef-soup").status_code == 403
+    assert viewer.get("/admin/users").status_code == 403
+    tok = csrf(viewer, "/admin/")
+    assert viewer.post("/admin/delete/chef-soup", data={"csrf": tok}).status_code == 403
+    assert viewer.post("/admin/comments", data={"csrf": tok, "comments": "0"}).status_code == 403
+
+    # recipe adding: their own recipes only
+    assert new_recipe(cook, "Cook Stew").status_code == 302
+    assert cook.get("/admin/edit/cook-stew").status_code == 200
+    assert cook.get("/admin/edit/chef-soup").status_code == 403
+    assert cook.get("/admin/users").status_code == 403
+    assert "Edit</span>" not in cook.get("/r/chef-soup").get_data(as_text=True)
+
+    # administrator: every recipe and the users, but not the site switch, which is the chef's
+    assert boss.get("/admin/edit/chef-soup").status_code == 200
+    assert boss.get("/admin/users").status_code == 200
+    tok = csrf(boss, "/admin/")
+    assert boss.post("/admin/visibility", data={"csrf": tok, "private": "1"}).status_code == 403
+
+
+def test_nobody_touches_the_chef_or_themselves(client, app):
+    login(client)
+    boss = accept(app, add_user(client, "boss", "admin"))
+    me = user_id(app, "boss")
+    tok = csrf(boss, "/admin/users")
+    assert boss.get(f"/admin/users/{me}").status_code == 403
+    for path, data in [("settings", {"role": "access"}), ("active", {"active": "0"}), ("remove", {}), ("link", {})]:
+        assert boss.post(f"/admin/users/{me}/{path}", data={"csrf": tok, **data}).status_code == 403
+    r = boss.post("/admin/users", data={"csrf": tok, "username": "chef", "email": "c@example.com", "role": "admin"})
+    assert r.status_code == 400 and "owner" in r.get_data(as_text=True)
+    assert client.get("/admin/users").status_code == 200  # the chef is untouched
+
+
+def test_switching_off_or_demoting_takes_effect_at_once(client, app):
+    login(client)
+    boss = accept(app, add_user(client, "boss", "admin"))
+    uid = user_id(app, "boss")
+    tok = csrf(client, "/admin/users")
+    assert client.get(f"/admin/users/{uid}").status_code == 200
+    client.post(f"/admin/users/{uid}/settings", data={"csrf": tok, "role": "access"})
+    assert boss.get("/admin/users").status_code == 403
+    client.post(f"/admin/users/{uid}/active", data={"csrf": tok, "active": "0"})
+    assert boss.get("/admin/").status_code == 302  # signed out
+    _, r = user_login(app, "boss")
+    assert r.status_code == 401
+    client.post(f"/admin/users/{uid}/active", data={"csrf": tok, "active": "1"})
+    _, r = user_login(app, "boss")
+    assert r.status_code == 302
+    # a new link signs them out and stops the old password
+    r = client.post(f"/admin/users/{uid}/link", data={"csrf": tok})
+    assert "/admin/welcome/" in r.get_data(as_text=True)
+    _, r = user_login(app, "boss")
+    assert r.status_code == 401
+    client.post(f"/admin/users/{uid}/remove", data={"csrf": tok})
+    assert "boss@example.com" not in client.get("/admin/users").get_data(as_text=True)
+
+
+def test_users_recipes_wait_for_approval(client, app):
+    login(client)
+    cook = accept(app, add_user(client, "cook2", "recipes"))
+    boss = accept(app, add_user(client, "boss", "admin"))
+    visitor = app.test_client()
+
+    new_recipe(cook, "Waiting Pie")
+    assert visitor.get("/r/waiting-pie").status_code == 404
+    assert "Waiting Pie" not in visitor.get("/").get_data(as_text=True)
+    assert "Waiting Pie" not in visitor.get("/search.json").get_data(as_text=True)
+    assert "Waiting for approval" in cook.get("/r/waiting-pie").get_data(as_text=True)  # the author sees it
+    assert "Waiting Pie" in boss.get("/admin/").get_data(as_text=True)
+
+    boss.post("/admin/approve/waiting-pie", data={"csrf": csrf(boss, "/admin/")})
+    assert visitor.get("/r/waiting-pie").status_code == 200
+
+    # the author's change takes it off the site again until it's checked
+    cook.post("/admin/edit/waiting-pie", data={"csrf": csrf(cook, "/admin/edit/waiting-pie"),
+                                               "title": "Waiting Pie", "course": "Mains", "method": "Changed."})
+    assert visitor.get("/r/waiting-pie").status_code == 404
+
+    # an administrator's own recipe waits for the chef, not for themselves
+    new_recipe(boss, "Boss Bake")
+    assert boss.post("/admin/approve/boss-bake", data={"csrf": csrf(boss, "/admin/")}).status_code == 403
+    client.post("/admin/approve/boss-bake", data={"csrf": csrf(client, "/admin/")})
+    assert visitor.get("/r/boss-bake").status_code == 200
+
+    # the chef's own recipes, and those of users set to skip approval, go on at once
+    new_recipe(client, "Chef Toast")
+    assert visitor.get("/r/chef-toast").status_code == 200
+    trusted = accept(app, add_user(client, "trusted", "recipes", auto_approve=True))
+    new_recipe(trusted, "Trusted Tart")
+    assert visitor.get("/r/trusted-tart").status_code == 200
+
+
+def test_old_databases_get_the_new_tables(tmp_path):
+    """An existing database from before users: its recipes stay and stay live."""
+    import sqlite3
+    path = tmp_path / "cookbook.db"
+    conn = sqlite3.connect(path)
+    conn.executescript("""
+      CREATE TABLE recipes (id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL,
+        course TEXT NOT NULL DEFAULT 'More', cuisine TEXT NOT NULL DEFAULT '', serves INTEGER,
+        prep TEXT NOT NULL DEFAULT '', cook TEXT NOT NULL DEFAULT '', difficulty TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT '', intro TEXT NOT NULL DEFAULT '', ingredients TEXT NOT NULL DEFAULT '',
+        method TEXT NOT NULL DEFAULT '', tips TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+      INSERT INTO recipes (slug, title, created_at, updated_at) VALUES ('old-soup', 'Old Soup', '2025-01-01', '2025-01-01');
+    """)
+    conn.commit()
+    conn.close()
+    app = create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "x", "ADMIN_PASSWORD": "pw", "NEWS_URL": ""})
+    create_app({"DATA_DIR": str(tmp_path), "SECRET_KEY": "x", "ADMIN_PASSWORD": "pw", "NEWS_URL": ""})  # twice is fine
+    assert app.test_client().get("/r/old-soup").status_code == 200

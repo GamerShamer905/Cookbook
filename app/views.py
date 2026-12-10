@@ -116,8 +116,8 @@ def listed(r: dict) -> dict:
 
 @bp.route("/r/<slug>")
 def recipe(slug):
-    r = db.get_recipe(slug)
-    if r is None:
+    r = db.get_recipe(slug, pending=True)
+    if r is None or not security.can_see(r):
         abort(404)
     r = decorate(r)
     everything = db.all_recipes()
@@ -134,7 +134,7 @@ def recipe(slug):
         embed=request.args.get("embed") == "1",
         comments=[dict(c, when=_date(c["created_at"]), paras=text.comment_paras(c["body"]))
                   for c in db.comments_for(r["id"])],
-        comments_on=comments_open(),
+        comments_on=comments_open() and bool(r["approved"]),
         draft=session.pop("comment_draft", None),
     )
 
@@ -284,6 +284,12 @@ def not_found(_e):
                            message="Wandered into the wrong kitchen: there's nothing at this address. "
                                    "The recipe may have been renamed. Search for it, "
                                    "or go back to the recipes.", find=True), 404
+
+
+@bp.app_errorhandler(403)
+def forbidden(_e):
+    return render_template("error.html", code=403, heading="Not for your account",
+                           message="Your account can't do that. Ask the chef if you need it."), 403
 
 
 @bp.app_errorhandler(400)

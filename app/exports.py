@@ -10,7 +10,7 @@ import zipfile
 
 from flask import Blueprint, Response, abort, current_app, request, send_file, url_for
 
-from . import db, text
+from . import db, security, text
 
 bp = Blueprint("exports", __name__)
 
@@ -28,8 +28,8 @@ def _photo(name: str, external: bool = True) -> str:
 
 @bp.route("/r/<slug>.md")
 def recipe_md(slug):
-    r = db.get_recipe(slug)
-    if r is None:
+    r = db.get_recipe(slug, pending=True)
+    if r is None or not security.can_see(r):
         abort(404)
     page = url_for("views.recipe", slug=slug, _external=True)
     photos = "\n".join(f"![{r['title']}]({_photo(img)})" for img in r["images"])

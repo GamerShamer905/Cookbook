@@ -583,4 +583,27 @@
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") wake(); });
 
   $$("[data-action=print]").forEach(function (b) { b.addEventListener("click", function () { window.print(); }); });
+
+  // ---- a secret: reload the page five times in a row (each within 20 seconds of the last) and
+  // Pantry Island loads. After that it has a place in the Start menu.
+  var island = $("#island-item");
+  if (island && window.top === window) {
+    var playIsland = function () {
+      closeStart(false);
+      if (window.pantryIsland) { window.pantryIsland.open(); return; }
+      var sc = document.createElement("script");
+      sc.src = island.dataset.src;
+      document.body.appendChild(sc);
+    };
+    var reveal = function () { island.hidden = false; };
+    if (store.get("cookbook:island-found")) reveal();
+    document.addEventListener("island:found", reveal);
+    $("button", island).addEventListener("click", playIsland);
+    var nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+    var RKEY = "cookbook:reloads", now = Date.now(), seen = {};
+    try { seen = JSON.parse(sessionStorage.getItem(RKEY)) || {}; } catch (e) {}
+    var count = nav && nav.type === "reload" && now - (seen.t || 0) < 20000 ? (seen.n || 0) + 1 : 0;
+    if (count >= 5) { count = 0; playIsland(); }
+    try { sessionStorage.setItem(RKEY, JSON.stringify({ n: count, t: now })); } catch (e) {}
+  }
 })();

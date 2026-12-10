@@ -112,6 +112,22 @@ How the format works:
 
 Photos are resized (2000px and 800px) and re-saved as JPEG. That strips their metadata, so a phone's GPS location never ends up on the site.
 
+## Other users
+
+The chef is the owner: you log on to `/admin` with the user name `chef` and `ADMIN_PASSWORD`. Nobody else can change or remove that account.
+
+To let other people in, open **Users** in `/admin` and add each one with a user name, an email and a level:
+
+- **Access:** they can log on and see the site, even while it's private, but can't change anything.
+- **Recipe adding:** they can also add recipes, and edit or delete the ones they added.
+- **Administrator:** they can also edit every recipe, approve recipes, run comments and manage the other users. Only the chef can make the site public or private.
+
+Adding someone gives you a one-time link. Send it to them yourself: the site sends no email. They open it, pick their own password (10 characters or more), and from then on they log on with their user name or email. The link works for 7 days. If they lose their password, or the link runs out, open their **Properties...** and make a new link. Properties is also where you change their level, switch them off or remove them. Any change takes effect on their next click.
+
+A recipe added or changed by anyone but the chef waits for approval and stays off the public site until then. It shows under **Waiting for approval** in `/admin`, where an administrator or the chef can approve it. Administrators can't approve their own recipes, so those wait for the chef. To let someone's recipes go on the site at once, tick **Their recipes go on the site at once, without approval** for them.
+
+Recipes sent with the import script or the API are the chef's, so they go on the site at once.
+
 ## Backups
 
 All the data is in the `cookbook-data` volume. To copy it out:

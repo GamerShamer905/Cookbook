@@ -8,12 +8,12 @@
 {% call window("Chef's door", "key", id="logon", cls="dialog", heading="p", close=url_for('views.index')) %}
   {{ icon("chef", 40, cls="big") }}
   <div>
-    <h1>Switch to chef</h1>
-    <p class="msg">Type the chef password to log on to the kitchen.</p>
+    <h1>Log on to the kitchen</h1>
+    <p class="msg">The chef logs on as <b>chef</b>. Everyone else, type your user name or email.</p>
     <form method="post">
       <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <input type="hidden" name="next" value="{{ next }}">
-      <label class="row"><span>User name:</span><input type="text" value="chef" readonly tabindex="-1" aria-readonly="true"></label>
+      <label class="row"><span>User name:</span><input type="text" name="username" value="{{ username or 'chef' }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
       <label class="row"><span>Password:</span><input type="password" name="password" autocomplete="current-password" autofocus required{% if error %} aria-invalid="true" aria-describedby="login-error"{% endif %}></label>
       {% if error %}<p class="error" id="login-error" role="alert">{{ error }} Check it and try again.</p>{% endif %}
       <div class="btn-row end">
