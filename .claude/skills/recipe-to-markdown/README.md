@@ -6,12 +6,12 @@ The finished file goes into the site through `/admin` (paste it in) or `scripts/
 
 ## Install
 
-**Claude Code**: this repo already has it (`.claude/skills/recipe-to-markdown` links here). For every project, copy the folder to `~/.claude/skills/`.
+**Claude Code**: this repo already has it here in `.claude/skills/`. For every project, copy the folder to `~/.claude/skills/`.
 
 **Claude (claude.ai and the desktop app)**: zip the folder, then add it under Settings, Capabilities, Skills.
 
 ```sh
-cd skills && zip -r recipe-to-markdown.zip recipe-to-markdown
+cd .claude/skills && zip -r recipe-to-markdown.zip recipe-to-markdown
 ```
 
 **Codex**: copy the folder into `~/.codex/skills/` (or `.agents/skills/` in a repo).
