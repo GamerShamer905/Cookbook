@@ -30,7 +30,7 @@ A single cook's own collection, written down properly, with none of the big-reci
 - Light and dark mode.
 
 ## Brand Commitments
-- Name: The Cookbook (SITE_TITLE, configurable).
+- Name: Foodscape (SITE_TITLE, configurable).
 - Voice: plain and friendly, a little playful in small places ("chef's door", "Wandered into the wrong kitchen", "go and have a snack"). No marketing fluff.
 
 ## Evidence on Hand

@@ -1,5 +1,5 @@
 ---
-name: The Cookbook
+name: Foodscape
 description: One cook's recipes, served as a Windows 98 desktop.
 colors:
   desk: "#008080"
@@ -115,10 +115,10 @@ components:
     height: "44px"
 ---
 
-# Design System: The Cookbook
+# Design System: Foodscape
 
 <!-- impeccable:design-map -->
-Name: The Cookbook
+Name: Foodscape
 Colors: primary: title-navy #000080; secondary: tip #ffffe1; tertiary: error #8b0000; neutral: desk #008080; primary: title-blue #0f78c0; primary: select #000080; primary: link #0000ee (+14 more in the sidecar)
 Fonts: Pixelify Sans (display, headline, title, window-title, label); Atkinson Hyperlegible (lede, body)
 Spacing: xs 4px, sm 8px, md 12px, lg 16px, xl 20px
